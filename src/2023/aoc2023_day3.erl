@@ -45,7 +45,7 @@ neighbours({X0, Y0}) ->
     [{X0 + X, Y0 + Y} || X <- [-1, 0, 1], Y <- [-1, 0, 1], {X, Y} /= {0, 0}].
 
 get_neighbours(Grid, Pos) ->
-    [{P, V} || P <- neighbours(Pos), (V = maps:get(P, Grid, empty)) /= empty].
+    [{P, V} || P <- neighbours(Pos), V <- [maps:get(P, Grid, empty)], V /= empty].
 
 cmp({{X1, Y1}, _}, {{X2, Y2}, _}) ->
     {Y1, X1} =< {Y2, X2}.

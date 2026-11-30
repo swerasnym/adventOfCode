@@ -67,7 +67,7 @@ read([Char | Rest], X, Y, Acc) ->
 
 portals(Pos, {portal_part, P}, Acc) ->
     Neighbours =
-        [{Res, NPos} || NPos <- neighbours(Pos), (Res = maps:get(NPos, Acc, none)) /= none],
+        [{Res, NPos} || NPos <- neighbours(Pos), Res <- [maps:get(NPos, Acc, none)], Res /= none],
     case Neighbours of
         [{open, _Opos}, {{portal_part, P2}, Ppos}] ->
             Acc1 = Acc#{Pos => {portal, [P, P2]}},

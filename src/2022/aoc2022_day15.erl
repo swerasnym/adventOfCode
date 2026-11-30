@@ -55,9 +55,11 @@ star2(Data) ->
             {X, Y}
          || A <- repeated(PosX, []),
             B <- repeated(NegX, []),
-            (X = (B - A) div 2) >= 0,
-            (Y = (B + A) div 2) >= 0,
+            X <- [(B - A) div 2],
+            X >= 0,
             X =< ?STAR2_Y,
+            Y <- [(B + A) div 2],
+            Y >= 0,
             Y =< ?STAR2_Y
         ],
 
@@ -95,9 +97,8 @@ check_y(SensorDist, Y) ->
     PossibleEndpoints = lists:sort([no_beacons_at_y(SD, Y) || SD <- SensorDist]),
     Endpoints = [{Min, Max} || {Min, Max} <- PossibleEndpoints, Max >= 0, Min =< ?STAR2_Y],
     Group = group_endpoints(Endpoints, []),
-    case length(Group) of
-        1 ->
-            [{Min, Max}] = Group,
+    case Group of
+        [{Min, Max}] ->
             case {Min =< 0, Max >= ?STAR2_Y} of
                 {true, true} ->
                     check_y(SensorDist, Y + 1);
@@ -106,9 +107,7 @@ check_y(SensorDist, Y) ->
                 {true, false} ->
                     {Max + 1, Y}
             end;
-        2 ->
-            [{_Min1, Max1}, {Min2, _Max2}] = Group,
-            Max1 = Min2 - 2,
+        [{_Min1, Max1}, {Min2, _Max2}] when Max1 == Min2 - 2 ->
             {Max1 + 1, Y}
     end.
 

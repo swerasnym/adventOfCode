@@ -42,7 +42,8 @@ search_up([{Pos, Height, Steps} | Rest], End, Map) ->
     N = [
         {P, H, Steps + 1}
      || P <- neighbours(Pos),
-        (H = maps:get(P, Map, $a + 100)) =< Height + 1,
+        H <- [maps:get(P, Map, $a + 100)],
+        H =< Height + 1,
         erlang:put(P, visited) /= visited
     ],
     search_up(Rest ++ N, End, Map).
@@ -53,7 +54,8 @@ search_down([{Pos, Height, Steps} | Rest], Map) ->
     N = [
         {P, H, Steps + 1}
      || P <- neighbours(Pos),
-        (H = maps:get(P, Map, -100)) + 1 >= Height,
+        H <- [maps:get(P, Map, -100)],
+        H + 1 >= Height,
         erlang:put(P, visited) /= visited
     ],
     search_down(Rest ++ N, Map).

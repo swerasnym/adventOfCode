@@ -48,9 +48,8 @@ bfs(End, [{Risk, Pos} | Rest], Map) ->
             bfs(End, Rest, Map);
         _ ->
             New = [
-                % eqwalizer:ignore
                 {Risk + NRisk, N}
-             || N <- neighbours(Pos), visited /= (NRisk = maps:get(N, Map, visited))
+             || N <- neighbours(Pos), NRisk <- [maps:get(N, Map, visited)], NRisk /= visited
             ],
             bfs(End, lists:umerge(Rest, lists:sort(New)), Map#{Pos => visited})
     end.

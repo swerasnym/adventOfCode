@@ -683,7 +683,10 @@ chinese_multi_reminder([A]) ->
     A;
 chinese_multi_reminder([{As, Ma}, {Bs, Mb} | Rest]) ->
     Lcm = lcm(Ma, Mb),
-    XsLcm = [R || Ra <- As, Rb <- Bs, (R = chinese_remainder([{Ra, Ma}, {Rb, Mb}])) /= undefined],
+    XsLcm = [
+        R
+     || Ra <- As, Rb <- Bs, R <- [chinese_remainder([{Ra, Ma}, {Rb, Mb}])], R /= undefined
+    ],
 
     Xs = [X || {X, L} <- XsLcm, L == Lcm],
     %% Sanity check
