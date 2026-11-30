@@ -24,8 +24,8 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(String) ->
-    [Ops| ValuesS] = lists:reverse(tools:parse_lines(String, fun(L) -> string:tokens(L, " ") end)),
-    Values = lists:map(fun (L) -> [list_to_integer(I)|| I <- L] end, ValuesS),
+    [Ops | ValuesS] = lists:reverse(tools:parse_lines(String, fun(L) -> string:tokens(L, " ") end)),
+    Values = lists:map(fun(L) -> [list_to_integer(I) || I <- L] end, ValuesS),
 
     G = tools:lists_to_grid(Values),
     Gr = tools:rotate_grid(G, cw),
@@ -39,7 +39,7 @@ star2(String) ->
     GridR = tools:rotate_grid(Grid, ccw),
     % tools:print_grid(GridR),
 
-    Ops = string:tokens(lists:reverse(OpsS)," "),
+    Ops = string:tokens(lists:reverse(OpsS), " "),
     Input = string:join(tools:grid_to_lists(GridR), "\n"),
     Values = tools:parse_blocks(string:replace(Input, " ", "", all), fun tools:parse_integers/1),
 
@@ -50,7 +50,7 @@ read(File) ->
 
 solve_column([], [], Acc) ->
     Acc;
-solve_column(["+"|Ops], [V|Values], Acc) ->
-    solve_column(Ops, Values, Acc+ lists:sum(V));
-solve_column(["*"|Ops], [V|Values], Acc) ->
-    solve_column(Ops, Values, Acc+ tools:product(V)).
+solve_column(["+" | Ops], [V | Values], Acc) ->
+    solve_column(Ops, Values, Acc + lists:sum(V));
+solve_column(["*" | Ops], [V | Values], Acc) ->
+    solve_column(Ops, Values, Acc + tools:product(V)).

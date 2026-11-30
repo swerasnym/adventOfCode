@@ -89,7 +89,7 @@ collide({N, M}, H1, H2) ->
     {Pn1, Vn1} = get_pair(N, H1),
     {Pn2, Vn2} = get_pair(N, H2),
 
-    case find_crossing('to_kx+m'({N, M}, H1), 'to_kx+m'({N, M}, H2)) of
+    case find_crossing(to_kx_m({N, M}, H1), to_kx_m({N, M}, H2)) of
         {X, Y} ->
             T1 = (X - Pn1) / Vn1,
             T2 = (X - Pn2) / Vn2,
@@ -119,13 +119,13 @@ find_crossing({K1, M1} = A, {K2, M2} = B) ->
             none
     end.
 
-'kx+m'({P1, D1}, {P2, D2}) ->
+kx_m({P1, D1}, {P2, D2}) ->
     K = D2 / D1,
     M = P2 - K * P1,
     {K, M}.
 
-'to_kx+m'({M, N}, Hail) ->
-    'kx+m'(get_pair(M, Hail), get_pair(N, Hail)).
+to_kx_m({M, N}, Hail) ->
+    kx_m(get_pair(M, Hail), get_pair(N, Hail)).
 
 get_pair(N, {P, V}) ->
     {element(N, P), element(N, V)}.

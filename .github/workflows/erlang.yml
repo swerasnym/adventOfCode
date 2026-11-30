@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: erlang:28-slim
+      image: erlang:29-slim
 
     steps:
     - uses: actions/checkout@v5
