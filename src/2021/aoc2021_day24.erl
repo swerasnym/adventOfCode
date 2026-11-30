@@ -7,6 +7,8 @@
 %% callbacks
 -export([info/0, star1/1, star2/1, read/1]).
 
+-elvis([{elvis_style, no_invalid_dynamic_calls, disable}]).
+
 info() ->
     Examples = [
         % {"2021/data/dayN_ex.txt", star1, unknown},

@@ -224,10 +224,10 @@ cmp_goal({P, {X1, Y1}}, {P, {X2, Y2}}) ->
 cmp_goal({{X1, Y1}, _}, {{X2, Y2}, _}) ->
     {Y1, X1} < {Y2, X2}.
 
-cmp_hp(#unit{hp = HP} = Unit1, #unit{hp = HP} = Unit2) ->
+cmp_hp(#unit{hp = Hp} = Unit1, #unit{hp = Hp} = Unit2) ->
     cmp_units(Unit1, Unit2);
-cmp_hp(#unit{hp = HP1}, #unit{hp = HP2}) ->
-    HP1 < HP2.
+cmp_hp(#unit{hp = Hp1}, #unit{hp = Hp2}) ->
+    Hp1 < Hp2.
 
 enemy(#unit{type = T1}, #unit{type = T2}) ->
     T1 /= T2.

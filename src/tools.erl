@@ -777,7 +777,7 @@ interval_inside(_, empty) ->
     empty;
 interval_inside({A1, A2}, {B1, B2}) when B2 < A1 orelse A2 < B1 ->
     empty;
-interval_inside({A1, A2}, {B1, B2} = B) when A1 < B1, B2 < A2 ->
+interval_inside({A1, A2}, {B1, B2} = B) when A1 < B1 andalso B2 < A2 ->
     B;
 interval_inside({A1, A2}, {B1, _}) when A1 < B1 ->
     {B1, A2};
