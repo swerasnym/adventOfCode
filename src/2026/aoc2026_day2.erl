@@ -34,7 +34,7 @@ star1(Data) ->
 star2(Data) ->
     Counts = tools:count(Data),
     Sequence = rearrange(Counts, "rvbgyo", []),
-    io:format("~p -> ~p ~n",[Data, Sequence]),
+    io:format("~p -> ~p ~n", [Data, Sequence]),
     waypoint(0, $r, Sequence).
 
 
@@ -49,21 +49,21 @@ val($g) -> 3;
 val($b) -> 4;
 val($v) -> 5.
 
-waypoint(Pos, _,  []) -> 
+waypoint(Pos, _,  []) ->
     Pos;
-waypoint(Pos, Color, [Next|Rest]) -> 
+waypoint(Pos, Color, [Next | Rest]) ->
     waypoint(Pos + dist(Color, Next), Next, Rest).
 
-dist(C, C) -> 
+dist(C, C) ->
     6;
-dist(Cs,Ce) ->
+dist(Cs, Ce) ->
     case val(Ce) - val(Cs) of
         N when N > 0 -> N;
-        N when N < 0 -> N+6
+        N when N < 0 -> N + 6
     end.
 
 
-rearrange(_Counts, [], Output) -> 
+rearrange(_Counts, [], Output) ->
     Output;
-rearrange(Counts, [Color|Rest], Output) ->
+rearrange(Counts, [Color | Rest], Output) ->
     rearrange(Counts, Rest,  Output ++ lists:duplicate(maps:get(Color, Counts, 0), Color)).
