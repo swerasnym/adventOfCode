@@ -24,13 +24,13 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(Data) ->
-    Grid0 = tools:lists_to_grid(Data),
+    Grid0 = tools:add_max(tools:lists_to_grid(Data)),
     Grid1 = tools:rotate_grid(Grid0, cw),
     Rotated = tools:grid_to_lists(Grid1),
     [most_common(L) || L <- Rotated].
 
 star2(Data) ->
-    Grid0 = tools:lists_to_grid(Data),
+    Grid0 = tools:add_max(tools:lists_to_grid(Data)),
     Grid1 = tools:rotate_grid(Grid0, cw),
     Rotated = tools:grid_to_lists(Grid1),
     [least_common(L) || L <- Rotated].

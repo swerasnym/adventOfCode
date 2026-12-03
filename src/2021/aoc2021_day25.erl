@@ -30,13 +30,15 @@ star2(_Data) ->
     {done, "Got 50 stars: Remotly start slead"}.
 
 read(File) ->
-    tools:read_grid(
-        File,
-        #{
-            $> => east,
-            $v => south,
-            $. => empty
-        }
+    tools:add_max(
+        tools:read_grid(
+            File,
+            #{
+                $> => east,
+                $v => south,
+                $. => empty
+            }
+        )
     ).
 
 step(Map, Step) ->

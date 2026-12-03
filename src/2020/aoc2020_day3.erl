@@ -30,7 +30,7 @@ star2(Grid) ->
     tools:product([toboggan(Grid, Dir) || Dir <- Dirs]).
 
 read(File) ->
-    tools:read_grid(File, #{$# => tree, $. => open}).
+    tools:add_max(tools:read_grid(File, #{$# => tree, $. => open})).
 
 toboggan(#{max := {_Xmax, Ymax}} = Grid, {Dx, Dy}) ->
     tools:count(tree, [get_pos(N * Dx, N * Dy, Grid) || N <- lists:seq(0, Ymax div Dy)]).

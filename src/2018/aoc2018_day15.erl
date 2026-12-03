@@ -49,12 +49,14 @@ star2(Initial) ->
     Left * EndState#state.rounds.
 
 read(File) ->
-    Map0 = tools:read_grid(File, #{
-        $E => #unit{type = elf, symbol = $E},
-        $G => #unit{type = goblin, symbol = $G},
-        $. => #tile{type = empty, symbol = $\s},
-        $# => #tile{type = wall, symbol = $█}
-    }),
+    Map0 = tools:add_max(
+        tools:read_grid(File, #{
+            $E => #unit{type = elf, symbol = $E},
+            $G => #unit{type = goblin, symbol = $G},
+            $. => #tile{type = empty, symbol = $\s},
+            $# => #tile{type = wall, symbol = $█}
+        })
+    ),
 
     Units = [U#unit{pos = P} || P := #unit{} = U <- Map0],
     Map = maps:map(fun remove_units/2, Map0),

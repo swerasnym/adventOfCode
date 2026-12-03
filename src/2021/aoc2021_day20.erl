@@ -42,7 +42,7 @@ read(File) ->
     Replacements = #{$# => ?LIGHT, $. => ?DARK},
 
     [LineStr, GridBlock] = tools:read_blocks(File),
-    Grid = tools:parse_grid(GridBlock, Replacements),
+    Grid = tools:add_max(tools:parse_grid(GridBlock, Replacements)),
     Line = tools:replace(LineStr, Replacements),
     ok = build_nth(Line, 0),
     Grid#{min => {0, 0}}.

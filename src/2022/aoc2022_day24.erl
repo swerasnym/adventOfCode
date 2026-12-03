@@ -18,7 +18,7 @@ run(StarOrStars, FileOrData) ->
 
 read(File) ->
     tools:replace(
-        tools:read_grid(File),
+        tools:add_max(tools:read_grid(File)),
         #{
             $# => wall,
             $. => [],

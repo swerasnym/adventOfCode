@@ -42,7 +42,8 @@ tools used for solving AdventOfCode
     lists_to_grid/1,
     grid_to_lists/1, grid_to_lists/2,
     translate_grid/2,
-    min_max_grid/1
+    min_max_grid/1,
+    add_max/1
 ]).
 -export([
     sign/1,
@@ -84,6 +85,8 @@ tools used for solving AdventOfCode
 -export([group_kv/1]).
 -export([binary_to_hex_string/1]).
 -export([binary_to_bit_string/1]).
+
+-export_type([pos2d/0, grid/0, max_grid/0, grid_transform/0]).
 
 -spec whitespace() -> string().
 whitespace() ->
@@ -451,35 +454,60 @@ eval(String) ->
     {value, Result, _} = erl_eval:exprs(Parsed, []),
     Result.
 
+-type pos2d() :: {integer(), integer()}.
+-type grid() :: #{pos2d() | any() => any()}.
+-type max_grid() :: #{pos2d() | any() => any(), max => pos2d()}.
+-type grid_transform() ::
+    none
+    | #{char() => any()}
+    | fun((Char :: char()) -> any())
+    | fun((Pos :: pos2d(), Char :: char()) -> any())
+    | fun((Grid :: grid(), Pos :: pos2d(), Char :: char()) -> grid()).
+
+-spec drop_max(Grid :: grid() | max_grid()) -> grid().
 drop_max(Grid) ->
     maps:without([max], Grid).
 
+-spec add_max(Grid :: grid() | max_grid()) -> max_grid().
+add_max(Grid) ->
+    Grid#{max => max_grid(Grid)}.
+
+-spec read_grid(File :: string()) -> grid().
 read_grid(File) ->
     parse_grid(read_string(File), {0, 0}, #{}, none).
 
-read_grid(File, Fun) ->
-    parse_grid(read_string(File), {0, 0}, #{}, Fun).
+-spec read_grid(File :: string(), Transform :: grid_transform()) -> grid().
+read_grid(File, Transform) ->
+    parse_grid(read_string(File), {0, 0}, #{}, Transform).
 
+-spec parse_grid(String :: string()) -> grid().
 parse_grid(String) ->
     parse_grid(String, {0, 0}, #{}, none).
 
-parse_grid(String, Fun) ->
-    parse_grid(String, {0, 0}, #{}, Fun).
+-spec parse_grid(String :: unicode:chardata(), Transform :: grid_transform()) -> grid().
+parse_grid(String, Transform) ->
+    parse_grid(String, {0, 0}, #{}, Transform).
 
-parse_grid([], _Pos, Grid, _Fun) ->
-    Grid#{max => max_grid(Grid)};
-parse_grid([$\n], _Pos, Grid, _Fun) ->
-    Grid#{max => max_grid(Grid)};
-parse_grid([$\n | Rest], {_X, Y}, Grid, Fun) ->
-    parse_grid(Rest, {0, Y + 1}, Grid, Fun);
-parse_grid([Char | Rest], {X, Y} = Pos, Grid, none) ->
-    parse_grid(Rest, {X + 1, Y}, Grid#{Pos => Char}, none);
-parse_grid([Char | Rest], {X, Y} = Pos, Grid, Map) when is_map(Map) ->
-    parse_grid(Rest, {X + 1, Y}, Grid#{Pos => maps:get(Char, Map)}, Map);
-parse_grid([Char | Rest], {X, Y} = Pos, Grid, Fun) when is_function(Fun, 1) ->
-    parse_grid(Rest, {X + 1, Y}, Grid#{Pos => Fun(Char)}, Fun);
-parse_grid([Char | Rest], {X, Y} = Pos, Grid, Fun) when is_function(Fun, 2) ->
-    parse_grid(Rest, {X + 1, Y}, Grid#{Pos => Fun(Pos, Char)}, Fun).
+-spec parse_grid(
+    String :: unicode:chardata(), Pos :: pos2d(), Grid :: grid(), Transform :: grid_transform()
+) ->
+    grid().
+parse_grid([], _, Grid, _) ->
+    Grid;
+parse_grid([$\n], _, Grid, _) ->
+    Grid;
+parse_grid([$\n | Rest], {_X, Y}, Grid, Transform) ->
+    parse_grid(Rest, {0, Y + 1}, Grid, Transform);
+parse_grid([Char | Rest], {X, Y} = Pos, Grid, Transform) ->
+    NewGrid =
+        case Transform of
+            none -> Grid#{Pos => Char};
+            Map when is_map(Map) -> Grid#{Pos => maps:get(Char, Map)};
+            Fun when is_function(Fun, 1) -> Grid#{Pos => Fun(Char)};
+            Fun when is_function(Fun, 2) -> Grid#{Pos => Fun(Pos, Char)};
+            Fun when is_function(Fun, 3) -> Fun(Grid, Pos, Char)
+        end,
+    parse_grid(Rest, {X + 1, Y}, NewGrid, Transform).
 
 lists_to_grid(NestledList) ->
     lists_to_grid({0, 0}, NestledList, #{}).
@@ -507,7 +535,9 @@ rotate_grid(#{max := {Xmax, Ymax}} = Grid, ccw) ->
     NewGrid#{max => {Ymax, Xmax}};
 rotate_grid(#{max := {Xmax, Ymax}} = Grid, cw) ->
     NewGrid = #{{Ymax - Y, X} => Value || {X, Y} := Value <- Grid},
-    NewGrid#{max => {Ymax, Xmax}}.
+    NewGrid#{max => {Ymax, Xmax}};
+rotate_grid(Grid, Dir) ->
+    drop_max(rotate_grid(add_max(Grid), Dir)).
 
 flip_grid(Grid) ->
     flip_grid(Grid, x).
@@ -519,7 +549,9 @@ flip_grid(#{max := {Xmax, Ymax}} = Grid, x) ->
 flip_grid(#{max := {Xmax, Ymax}} = Grid, y) ->
     NewGrid =
         maps:from_list([{{X, Ymax - Y}, Value} || {{X, Y}, Value} <- maps:to_list(Grid)]),
-    NewGrid#{max => {Xmax, Ymax}}.
+    NewGrid#{max => {Xmax, Ymax}};
+flip_grid(Grid, Axis) ->
+    drop_max(flip_grid(add_max(Grid), Axis)).
 
 print_grid(Grid) ->
     io:format("~ts~n", [grid_to_string(Grid)]).

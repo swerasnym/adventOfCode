@@ -30,7 +30,7 @@ star2(Grid) ->
     lists:max([light([{Spos, Sdir, 1}], Grid, #{}) || {Spos, Sdir} <- starts(Grid)]).
 
 read(File) ->
-    tools:read_grid(File).
+    tools:add_max(tools:read_grid(File)).
 
 light([], _Grid, Lighted) ->
     length(lists:usort([Pos || {Pos, _} <- maps:keys(Lighted)]));

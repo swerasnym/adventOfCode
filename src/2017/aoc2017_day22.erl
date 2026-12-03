@@ -36,7 +36,7 @@ star2(Grid) ->
     Res.
 
 read(File) ->
-    tools:read_grid(File, #{$# => infected, $. => clean}).
+    tools:add_max(tools:read_grid(File, #{$# => infected, $. => clean})).
 
 turn(north, left) -> west;
 turn(north, right) -> east;

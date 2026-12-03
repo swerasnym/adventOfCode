@@ -36,12 +36,14 @@ read(File) ->
     maps:from_list(lists:flatten([variations1(R) || R <- Rules0])).
 
 start() ->
-    tools:parse_grid(
-        """
-        .#.
-        ..#
-        ###
-        """
+    tools:add_max(
+        tools:parse_grid(
+            """
+            .#.
+            ..#
+            ###
+            """
+        )
     ).
 
 parse_example(Line) ->

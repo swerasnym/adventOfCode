@@ -41,7 +41,7 @@ star2(#{max := {Ex, Ey} = End} = Map) ->
     Dist.
 
 read(File) ->
-    tools:read_grid(File, fun(D) -> D - $0 end).
+    tools:add_max(tools:read_grid(File, fun(D) -> D - $0 end)).
 
 get_neighbour({X, Y}, north) -> {X, Y - 1};
 get_neighbour({X, Y}, south) -> {X, Y + 1};

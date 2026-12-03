@@ -35,7 +35,7 @@ star2(Grid) ->
     load(End).
 
 read(File) ->
-    tools:read_grid(File, #{$O => round, $# => cube, $. => empty}).
+    tools:add_max(tools:read_grid(File, #{$O => round, $# => cube, $. => empty})).
 
 cycle(Grid, 0) ->
     Grid;

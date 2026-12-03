@@ -44,7 +44,7 @@ star2(Map) ->
     length(Antinodes).
 
 read(File) ->
-    tools:read_grid(File).
+    tools:add_max(tools:read_grid(File)).
 
 group([], Groups) ->
     Groups;

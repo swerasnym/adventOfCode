@@ -63,7 +63,7 @@ star2({Start, #{max := {Xmax, _Ymax}} = Grid}, Steps) ->
     (2 * A + K1 * T + K2 * T * T) div 2.
 
 read(File) ->
-    Grid = tools:read_grid(File),
+    Grid = tools:add_max(tools:read_grid(File)),
     [Start] = [S || S := $S <- Grid],
     {Start, Grid}.
 

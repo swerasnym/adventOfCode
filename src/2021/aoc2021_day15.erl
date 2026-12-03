@@ -35,7 +35,7 @@ star2(Map) ->
     bfs(BigMax, [{0, Start}], BigMap).
 
 read(File) ->
-    tools:read_grid(File, fun(V) -> V - $0 end).
+    tools:add_max(tools:read_grid(File, fun(V) -> V - $0 end)).
 
 neighbours({X, Y}) ->
     [{X, Y + 1}, {X + 1, Y}, {X, Y - 1}, {X - 1, Y}].

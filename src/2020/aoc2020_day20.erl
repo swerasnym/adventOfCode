@@ -51,7 +51,7 @@ star2(Images) ->
     Neighbours = build(Internal, hd(Counrers), Images, Sides, Count),
     Grid = orient(Neighbours, Images, Sides, Count),
 
-    Highlighted = highlight_mosters(commbind(Grid)),
+    Highlighted = highlight_mosters(combine(Grid)),
     tools:print_grid(Highlighted),
     tools:count($~, Highlighted).
 
@@ -60,7 +60,7 @@ read(File) ->
 
 process("Tile " ++ ImageMeta) ->
     {Id, ":\n" ++ Image} = string:to_integer(ImageMeta),
-    ImageMap = tools:parse_grid(Image, #{$# => $1, $. => $0}),
+    ImageMap = tools:add_max(tools:parse_grid(Image, #{$# => $1, $. => $0})),
     Edges = get_edges(ImageMap),
     {Id, {Edges, ImageMap}}.
 
@@ -97,9 +97,13 @@ is_moster({X, Y}, Grid, Monster) ->
 
 make_moster() ->
     MonsterImage = "..................#.\n#....##....##....###\n.#..#..#..#..#..#...",
-    maps:filter(fun(_K, V) -> V /= $. end, tools:parse_grid(MonsterImage)).
+    Transform = fun
+        (Grid, _, $.) -> Grid;
+        (Grid, Pos, Char) -> Grid#{Pos => Char}
+    end,
+    tools:add_max(tools:parse_grid(MonsterImage, Transform)).
 
-commbind(#{{0, 0} := #{max := {Xmax, Ymax}}} = Grid) ->
+combine(#{{0, 0} := #{max := {Xmax, Ymax}}} = Grid) ->
     List =
         [
             {{Gx * (Xmax - 1) + X - 1, Gy * (Ymax - 1) + Y - 1}, Value}

@@ -39,7 +39,7 @@ star2(Grid = #{max := {X, Y}}, Steps) ->
     tools:count($#, Result).
 
 read(File) ->
-    tools:read_grid(File).
+    tools:add_max(tools:read_grid(File)).
 
 simulate(Grid, 0, _) ->
     Grid;

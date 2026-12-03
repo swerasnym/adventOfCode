@@ -37,7 +37,7 @@ star2({Grid, Start, End}) ->
     dfs2(Start, LastNode, maps:from_list(Compressed), 0, []) + Dist.
 
 read(File) ->
-    #{max := {Xmax, Ymax}} = Grid = tools:read_grid(File),
+    #{max := {Xmax, Ymax}} = Grid = tools:add_max(tools:read_grid(File)),
     {Grid, {1, 0}, {Xmax - 1, Ymax}}.
 
 dfs1(End, End, _Grid, Steps) ->

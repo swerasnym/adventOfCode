@@ -23,18 +23,21 @@ run() ->
 run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
-star1(Map) ->
-    Trees = [Pos || Pos := $# <- Map],
+star1({Trees, Map}) ->
     Squares = get_squares(Trees, Map),
     length(Squares).
 
-star2(Map) ->
-    Trees = [Pos || Pos := $# <- Map],
-    Squares = get_squares2(Trees, Map),
+star2({Trees, Map}) ->
+    Squares = get_squares2(Trees, Map, []),
     length(Squares).
 
 read(File) ->
-    tools:read_grid(File).
+    Transform = fun
+        (Grid, Pos, $#) -> Grid#{Pos => $#};
+        (Grid, _, _) -> Grid
+    end,
+    Map = tools:drop_max(tools:read_grid(File, Transform)),
+    {maps:keys(Map), Map}.
 
 get_squares(Trees, Map) ->
     [{P1, P2} || P1 <- Trees, P2 <- Trees, is_square(P1, P2, Map)].
@@ -45,18 +48,14 @@ is_square({X, Y1}, {X, Y2}, Map) when Y1 < Y2 ->
 is_square(_, _, _) ->
     false.
 
-get_squares2(Trees, Map) ->
-    Possible = [is_square2(P1, P2, Map) || P1 <- Trees, P2 <- Trees, P1 > P2],
-    Squares = [Sq || Sq <- Possible, Sq /= none],
-    lists:usort(Squares).
+get_squares2([], _, Squares) ->
+    Squares;
+get_squares2([T1 | Trees], Map, Squares) ->
+    New = [{T1, T2} || T2 <- Trees, is_square2(T1, T2, Map)],
+    get_squares2(Trees, maps:remove(T1, Map), New ++ Squares).
 
 is_square2(P1, P2, Map) ->
     {Dx, Dy} = aoc_vector:sub(P1, P2),
     P3 = aoc_vector:add(P1, {Dy, -Dx}),
     P4 = aoc_vector:add(P2, {Dy, -Dx}),
-    case maps:get(P3, Map, $.) =:= $# andalso maps:get(P4, Map, $.) =:= $# of
-        true ->
-            lists:sort([P1, P2, P3, P4]);
-        false ->
-            none
-    end.
+    maps:get(P3, Map, $.) =:= $# andalso maps:get(P4, Map, $.) =:= $#.
