@@ -23,7 +23,7 @@ read(File) ->
 
 star1([Movements]) ->
     erlang:erase(),
-    Well = tools:drop_max(tools:lists_to_grid(["FFFFFFF"])),
+    Well = tools:lists_to_grid(["FFFFFFF"]),
     End = simulate(0, ?STOP1, Well, Movements, Movements),
     %%tools:print_grid(End),
     {{0, 6}, {NegHeight, _}} = tools:min_max_grid(End),
@@ -31,7 +31,7 @@ star1([Movements]) ->
 
 star2([Movements]) ->
     erlang:erase(),
-    Well = tools:drop_max(tools:lists_to_grid(["FFFFFFF"])),
+    Well = tools:lists_to_grid(["FFFFFFF"]),
     End = simulate(0, ?STOP2, Well, Movements, Movements),
     %%tools:print_grid(End),
     {{0, 6}, {NegHeight, _}} = tools:min_max_grid(End),

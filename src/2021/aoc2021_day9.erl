@@ -23,16 +23,14 @@ run() ->
 run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
-star1(Data) ->
-    Map = tools:drop_max(Data),
+star1(Map) ->
     Low = lists:map(fun(V) -> {V, low(V, Map)} end, maps:to_list(Map)),
     lists:sum([V - $0 + 1 || {{_, V}, true} <- Low]).
 
-star2(Data) ->
-    Map = tools:drop_max(Data),
+star2(Map) ->
     Low = lists:map(fun(V) -> {V, low(V, Map)} end, maps:to_list(Map)),
-    Lowpoints = [K || {{K, _V}, true} <- Low],
-    Sizes = [basin([P], [], Map) || P <- Lowpoints],
+    LowPoints = [K || {{K, _V}, true} <- Low],
+    Sizes = [basin([P], [], Map) || P <- LowPoints],
     [A, B, C | _] = lists:reverse(lists:sort(Sizes)),
     A * B * C.
 

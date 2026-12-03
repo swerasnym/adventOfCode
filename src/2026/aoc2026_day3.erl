@@ -36,7 +36,7 @@ read(File) ->
         (Grid, Pos, $#) -> Grid#{Pos => $#};
         (Grid, _, _) -> Grid
     end,
-    Map = tools:drop_max(tools:read_grid(File, Transform)),
+    Map = tools:read_grid(File, Transform),
     {maps:keys(Map), Map}.
 
 get_squares(Trees, Map) ->
@@ -44,7 +44,7 @@ get_squares(Trees, Map) ->
 
 is_square({X, Y1}, {X, Y2}, Map) when Y1 < Y2 ->
     D = Y2 - Y1,
-    maps:get({X + D, Y1}, Map, $.) =:= $# andalso maps:get({X + D, Y2}, Map, $.) =:= $#;
+    maps:is_key({X + D, Y1}, Map) andalso maps:is_key({X + D, Y2}, Map);
 is_square(_, _, _) ->
     false.
 
@@ -58,4 +58,4 @@ is_square2(P1, P2, Map) ->
     {Dx, Dy} = aoc_vector:sub(P1, P2),
     P3 = aoc_vector:add(P1, {Dy, -Dx}),
     P4 = aoc_vector:add(P2, {Dy, -Dx}),
-    maps:get(P3, Map, $.) =:= $# andalso maps:get(P4, Map, $.) =:= $#.
+    maps:is_key(P3, Map) andalso maps:is_key(P4, Map).

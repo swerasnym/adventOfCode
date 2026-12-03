@@ -33,7 +33,7 @@ star2(Data) ->
     step2(Data, 1).
 
 read(File) ->
-    tools:drop_max(tools:read_grid(File, fun(V) -> V - $0 end)).
+    tools:read_grid(File, fun(V) -> V - $0 end).
 
 neighbours({X, Y} = Pos) ->
     lists:delete(Pos, [{X + Dx, Y + Dy} || Dx <- lists:seq(-1, 1), Dy <- lists:seq(-1, 1)]).

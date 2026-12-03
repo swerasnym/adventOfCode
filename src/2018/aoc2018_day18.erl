@@ -36,7 +36,7 @@ star2(Map) ->
     Lumberyards * Trees.
 
 read(File) ->
-    tools:drop_max(tools:read_grid(File)).
+    tools:read_grid(File).
 
 step(Map) ->
     maps:map(fun(K, V) -> update(K, V, Map) end, Map).

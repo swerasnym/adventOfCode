@@ -37,7 +37,7 @@ star2(Map) ->
     lists:min([total_distance($0, Path ++ [$0], Distances, 0) || Path <- tools:perms(Positions)]).
 
 read(File) ->
-    tools:drop_max(tools:read_grid(File)).
+    tools:read_grid(File).
 
 interesting(Map) ->
     #{K => Pos || Pos := K <- Map, K /= $#, K /= $.}.

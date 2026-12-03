@@ -29,7 +29,7 @@ tools used for solving AdventOfCode
     parse_integers/1, parse_integers/2, parse_integers/3,
     parse_blocks/1, parse_blocks/2
 ]).
--export([as_term/1, eval/1]).
+-export([as_term/1]).
 -export([
     read_grid/1, read_grid/2,
     parse_grid/1, parse_grid/2,
@@ -448,20 +448,14 @@ as_term(String) ->
     {ok, Term} = erl_parse:parse_term(Tokens),
     Term.
 
-eval(String) ->
-    {ok, Tokens, _} = erl_scan:string(ensure_period_at_end(String)),
-    {ok, Parsed} = erl_parse:parse_exprs(Tokens),
-    {value, Result, _} = erl_eval:exprs(Parsed, []),
-    Result.
-
 -type pos2d() :: {integer(), integer()}.
--type grid() :: #{pos2d() | any() => any()}.
--type max_grid() :: #{pos2d() | any() => any(), max => pos2d()}.
+-type grid() :: #{pos2d() | dynamic() => dynamic()}.
+-type max_grid() :: #{pos2d() | dynamic() => dynamic(), max => pos2d()}.
 -type grid_transform() ::
     none
     | #{char() => any()}
-    | fun((Char :: char()) -> any())
-    | fun((Pos :: pos2d(), Char :: char()) -> any())
+    | fun((Char :: char()) -> dynamic())
+    | fun((Pos :: pos2d(), Char :: char()) -> dynamic())
     | fun((Grid :: grid(), Pos :: pos2d(), Char :: char()) -> grid()).
 
 -spec drop_max(Grid :: grid() | max_grid()) -> grid().
@@ -509,15 +503,17 @@ parse_grid([Char | Rest], {X, Y} = Pos, Grid, Transform) ->
         end,
     parse_grid(Rest, {X + 1, Y}, NewGrid, Transform).
 
+-spec lists_to_grid(NestledList :: [[any()]]) -> grid().
 lists_to_grid(NestledList) ->
     lists_to_grid({0, 0}, NestledList, #{}).
 
+-spec lists_to_grid(Pos :: pos2d(), NestledList :: [[any()]], Grid :: grid()) -> grid().
 lists_to_grid({X, Y} = Pos, [[Front | RowRest] | Rest], Grid) ->
     lists_to_grid({X + 1, Y}, [RowRest | Rest], Grid#{Pos => Front});
 lists_to_grid({_X, Y}, [[] | Rest], Grid) ->
     lists_to_grid({0, Y + 1}, Rest, Grid);
 lists_to_grid(_, [], Grid) ->
-    Grid#{max => max_grid(Grid)}.
+    Grid.
 
 grid_to_lists(Grid) ->
     grid_to_lists(Grid, missing).

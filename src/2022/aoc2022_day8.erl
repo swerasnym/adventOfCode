@@ -16,7 +16,7 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 read(File) ->
-    tools:read_grid(File, fun(Pos, Char) -> {Pos, Char - $0} end).
+    tools:add_max(tools:read_grid(File, fun(Pos, Char) -> {Pos, Char - $0} end)).
 
 star1(Grid0) ->
     Grid1 = tools:rotate_grid(Grid0),

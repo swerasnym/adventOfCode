@@ -49,8 +49,8 @@ start() ->
 parse_example(Line) ->
     [Ex, Out] = string:split(Line, " => "),
     {
-        tools:lists_to_grid(string:split(Ex, "/", all)),
-        tools:lists_to_grid(string:split(Out, "/", all))
+        tools:add_max(tools:lists_to_grid(string:split(Ex, "/", all))),
+        tools:add_max(tools:lists_to_grid(string:split(Out, "/", all)))
     }.
 
 variations1({Ex0, Out}) ->

@@ -36,7 +36,7 @@ star2(Map) ->
     lists:sum([calculate_price2(R, Map) || R <- Regions]).
 
 read(File) ->
-    tools:drop_max(tools:read_grid(File)).
+    tools:read_grid(File).
 
 neighbours(Pos) ->
     [aoc_vector:add(Pos, Dp) || Dp <- [{1, 0}, {0, 1}, {0, -1}, {-1, 0}]].
