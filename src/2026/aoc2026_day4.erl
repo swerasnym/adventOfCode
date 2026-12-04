@@ -39,33 +39,17 @@ read(File) ->
 
 find_match(String, L) ->
     {Print, Str} = lists:split(L, String),
-    case matches(Print, Str) of
+    case match_chars(Print, Str, []) of
         {true, Print1} -> Print1;
         false -> find_match(String, L + 1)
     end.
 
-matches(Print, []) ->
-    {true, Print};
-matches(Print, Print) ->
-    {true, Print};
-matches(Print, String) ->
-    case {length(Print), length(String)} of
-        {P, S} when P =< S ->
-            {HS, TS} = lists:split(P, String),
-            case match_chars(Print, HS, []) of
-                {true, Print1} -> matches(Print1, TS);
-                false -> false
-            end;
-        {P, S} when P > S ->
-            {HP, TP} = lists:split(S, Print),
-            case match_chars(HP, String, []) of
-                {true, HP1} -> {true, HP1 ++ TP};
-                false -> false
-            end
-    end.
-
 match_chars(Print, Print, Res) ->
     {true, lists:reverse(Res, Print)};
+match_chars(Print, [], Res) ->
+    {true, lists:reverse(Res, Print)};
+match_chars([], String, Res) ->
+    match_chars(lists:reverse(Res), String, []);
 match_chars([A | Print], [A | String], Res) ->
     match_chars(Print, String, [A | Res]);
 match_chars([$? | Print], [A | String], Res) ->
