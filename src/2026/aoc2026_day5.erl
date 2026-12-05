@@ -24,15 +24,13 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(Buttons) ->
+    io:format("~kp~n", [Buttons]),
     Push = push_buttons([{0, 3, ""}], #{0 => "(no buttons pushed)"}, Buttons),
     maps:foreach(fun(K, V) -> io:format("~p: ~s~n", [K, V]) end, maps:iterator(Push, ordered)),
-
-    %io:format("~kp~n", [Push]),
     lists:sum(maps:keys(Push)).
 
 star2(Buttons) ->
     Push = push_buttons([{0, -1, ""}], #{0 => "(no buttons pushed)"}, Buttons),
-    % io:format("~kp~n", [Push]),
     lists:sum(maps:keys(Push)).
 
 read(File) ->
