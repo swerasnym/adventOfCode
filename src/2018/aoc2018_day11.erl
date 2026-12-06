@@ -30,7 +30,7 @@ star1(GridSerialNumber) ->
     PartialSums = partial_sums(PowerGrid),
     {_, {X, Y}} = Max = max_power(GridMax, PartialSums, 3),
     io:format("~p~n", [Max]),
-    lists:flatten(io_lib:format("~p,~p", [X, Y])).
+    tools:format_string("~p,~p", [X, Y]).
 
 star2(GridSerialNumber) ->
     GridMax = 300,
@@ -39,7 +39,7 @@ star2(GridSerialNumber) ->
     Max = lists:max([{max_power(GridMax, PartialSums, S), S} || S <- lists:seq(1, GridMax)]),
     io:format("~p~n", [Max]),
     {{_, {X, Y}}, S} = Max,
-    lists:flatten(io_lib:format("~p,~p,~p", [X, Y, S])).
+    tools:format_string("~p,~p,~p", [X, Y, S]).
 
 read(File) ->
     erlang:list_to_integer(tools:read_string(File)).

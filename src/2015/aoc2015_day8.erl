@@ -32,5 +32,5 @@ diff(String) ->
     length(String) - length(tools:as_term(String)).
 
 diff2(String) ->
-    Encoded = lists:flatten(io_lib:format("~p", [String])),
+    Encoded = tools:format_string("~p", [String]),
     length(Encoded) - length(String).
