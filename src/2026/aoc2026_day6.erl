@@ -24,20 +24,17 @@ run() ->
 run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
-star1(Data) ->
-    %  io:format("~lkp~n", [Data]),
-    {Center, _} = find_center(Data),
+star1(Map) ->
+    {Center, _} = find_center(Map),
     Center.
 
-star2(Data) ->
-    star2(Data, {2026, #{1 => {47, 30}, 2 => {29, 59}, 3 => {56, 35}}}).
+star2(Map) ->
+    star2(Map, {2026, #{1 => {47, 30}, 2 => {29, 59}, 3 => {56, 35}}}).
 
-star2(Data, {Wanted, KnownPos}) ->
-    {Center, _} = find_center(Data),
-    D1 = dist(1, Wanted, Data),
-    D2 = dist(2, Wanted, Data),
-    D3 = dist(3, Wanted, Data),
-    find_pos([D1, D2, D3], KnownPos).
+star2(Map, {Wanted, KnownPos}) ->
+    PossibleCorners = locate_corners(Map, KnownPos),
+    [{X, Y}] = lists:usort(lists:flatten([find_pos(Map, Wanted, K) || K <- PossibleCorners])),
+    tools:format_string("~p,~p", [X, Y]).
 
 read(File) ->
     Raw = tools:read_lines(File, fun parse_connections/1),
@@ -59,7 +56,7 @@ del_edge({From, Tos}, Map) ->
 
 find_center(Map) ->
     {Edges, Middle} = lists:partition(fun({_, L}) -> length(L) < 4 end, maps:to_list(Map)),
-    io:format("~p, ~p~n", [length(Edges), length(Middle)]),
+    io:format("Edges: ~p, Middle: ~p~n", [length(Edges), length(Middle)]),
     case Middle of
         [E] ->
             E;
@@ -74,17 +71,52 @@ dist(A, B, Map) ->
     {Dist, B, _} = aoc_graph:bfs(A, B, Neighbours),
     Dist.
 
-find_pos(Distances, Known) ->
+find_pos(Map, Wanted, Known) ->
+    {{Xmin, Xmax}, {Ymin, Ymax}} = tools:min_max_grid(#{V => K || K := V <- Known}),
+    Side = erlang:trunc(math:sqrt(maps:size(Map) - 1)),
+    Dx = Side - (Xmax - Xmin),
+    Dy = Side - (Ymax - Ymin),
+    io:format("Wanted: ~p Side: ~p Dx: ~p Dy: ~p ~n", [Wanted, Side, Dx, Dy]),
+
+    KnownIds = maps:keys(Known),
+    Distances = [dist(ID, Wanted, Map) || ID <- KnownIds],
     [
         {X, Y}
-     || X <- lists:seq(-1000, 1000), Y <- lists:seq(-1000, 1000), matches(Distances, Known, {X, Y})
+     || X <- lists:seq(Xmin - Dx, Xmax + Dx),
+        Y <- lists:seq(Ymin - Dx, Ymax + Dx),
+        Distances == [manhattan(maps:get(ID, Known), {X, Y}) || ID <- KnownIds]
     ].
 
 manhattan({X1, Y1}, {X2, Y2}) -> abs(X1 - X2) + abs(Y1 - Y2).
 
-matches(Distances, Known, Pos) ->
-    P1 = maps:get(1, Known),
-    P2 = maps:get(2, Known),
-    P3 = maps:get(3, Known),
+locate_corners(Map, Known) ->
+    Corner = [K || K := V <- Map, length(V) == 2],
+    [C1 | Rest] = Corner,
+    [{D, C2}, {D, C3}, {_D2, C4}] = lists:sort([{dist(C1, R, Map), R} || R <- Rest]),
+    PosC1 = find_pos(Map, C1, Known),
+    PosC2 = find_pos(Map, C2, Known),
+    PosC3 = find_pos(Map, C3, Known),
+    PosC4 = find_pos(Map, C4, Known),
 
-    Distances == [manhattan(P1, Pos), manhattan(P2, Pos), manhattan(P3, Pos)].
+    P1P2 = [
+        {P1, P2}
+     || {X1, Y1} = P1 <- PosC1,
+        {X2, Y2} = P2 <- PosC2,
+        X1 == X2 orelse Y1 == Y2,
+        manhattan(P1, P2) == D
+    ],
+    P1P3 = [
+        {P1, P3}
+     || {X1, Y1} = P1 <- PosC1,
+        {X3, Y3} = P3 <- PosC3,
+        X1 == X3 orelse Y1 == Y3,
+        manhattan(P1, P3) == D
+    ],
+    P1P4 = [
+        {P1, P4}
+     || {X1, Y1} = P1 <- PosC1, {X4, Y4} = P4 <- PosC4, abs(X1 - X4) == D, abs(Y1 - Y4) == D
+    ],
+    [
+        #{C1 => P1, C2 => P2, C3 => P3, C4 => P4}
+     || {P1, P2} <- P1P2, {P13, P3} <- P1P3, {P14, P4} <- P1P4, P1 == P13, P1 == P14
+    ].

@@ -80,4 +80,4 @@ recv(Pid) ->
     end.
 
 hex_string(<<X:128/big-unsigned-integer>>) ->
-    lists:flatten(io_lib:format("~32.16.0b", [X])).
+    tools:format_string("~32.16.0b", [X]).

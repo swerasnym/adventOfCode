@@ -13,7 +13,8 @@ tools used for solving AdventOfCode
     repeat/3,
     group/2,
     group/3,
-    replace/2, replace/3, replace/4
+    replace/2, replace/3, replace/4,
+    format_string/2
 ]).
 -export([read_string/1, read_tokens/2]).
 -export([
@@ -255,6 +256,9 @@ replace_([Head | Rest], Replacements, N, Acc) when is_map_key(Head, Replacements
     replace_(Rest, Replacements, N - 1, [maps:get(Head, Replacements) | Acc]);
 replace_([Head | Rest], Replacements, N, Acc) ->
     replace_(Rest, Replacements, N, [Head | Acc]).
+
+format_string(Format, Args) ->
+    lists:flatten(io_lib:format(Format, Args)).
 
 %% ------------------------
 %% read

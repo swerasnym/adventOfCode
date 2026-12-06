@@ -28,11 +28,11 @@ run(StarOrStars, FileOrData) ->
 
 star1({Carts, RailMap}) ->
     {X, Y} = simulate([], RailMap, Carts, crash),
-    lists:flatten(io_lib:format("~p,~p", [X, Y])).
+    tools:format_string("~p,~p", [X, Y]).
 
 star2({Carts, RailMap}) ->
     {X, Y} = simulate([], RailMap, Carts, cart),
-    lists:flatten(io_lib:format("~p,~p", [X, Y])).
+    tools:format_string("~p,~p", [X, Y]).
 
 read(File) ->
     Grid0 = tools:read_grid(File, #{
