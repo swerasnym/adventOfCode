@@ -37,7 +37,7 @@ start_link() ->
 
 %% Returns the internal state.
 init(nothing) ->
-    {ok, _} = application:ensure_all_started([inets, ssl]),
+    {ok, _} = application:ensure_all_started([inets, ssl, file, filelib]),
     ok = ensure_paths(),
     {ok, #state{}}.
 
