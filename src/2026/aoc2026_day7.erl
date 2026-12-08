@@ -4,12 +4,12 @@
 -export([run/0, run/2]).
 
 %% callbacks
--export([info/0, star1/1, star2/1, read/1]).
+-export([info/0, star1/1, star2/1, star2/2, read/1]).
 
 info() ->
     Examples = [
-        {"examples/2026/day7_ex.txt", star1, "10185,13797"}
-        %  {"examples/2026/day7_ex.txt", star2, unknown}
+        {"examples/2026/day7_ex.txt", star1, "10185,13797"},
+        {"examples/2026/day7_ex.txt", {star2, "SHOVEL"}, "10185,13797"}
     ],
 
     maps:merge(aoc_solution:default_info(), #{
@@ -29,12 +29,13 @@ star1(Data) ->
     tools:format_string("~p,~p", [X, Y]).
 
 star2(Data) ->
-    % io:format("~kp~n", [Data]),
-    {Found, Rest} = find_pos(Data, #{}),
-    print_equation(Found, Rest),
-    [X, Y] = maps:get("SHOVEL", Found),
-    % TODO: solved using external algebra solver so add a value to part 1 for now to satisfy automatic tests.
-    tools:format_string("~p,~p", [X + 3852, Y + 2742]).
+    star2(Data, "X").
+
+star2(Data, Want) ->
+    Rows = [to_eqn(D) || D <- Data],
+    {Known, _Rest} = aoc_vector:gaussian(Rows),
+    [RX, RY] = maps:get(Want, Known),
+    tools:format_string("~p,~p", [erlang:trunc(RX), erlang:trunc(RY)]).
 
 read(File) ->
     tools:read_lines(File, fun parse_line/1).
@@ -88,15 +89,6 @@ find_pos([Item | Items], Found, Process) ->
             find_pos(Items, Found, [Item | Process])
     end.
 
-print_equation(Found, Rest) ->
-    [io:format("~s = (~p,~p)~n", [Var, X, Y]) || Var := [X, Y] <- maps:iterator(Found, ordered)],
-    print_equation(Rest).
-
-print_equation([]) ->
-    ok;
-print_equation([{X, between, Y, Z} | Rest]) ->
-    io:format("2*~s = ~s + ~s~n", [X, Y, Z]),
-    print_equation(Rest);
-print_equation([{A, from, B, [X, Y]} | Rest]) ->
-    io:format("~s = ~s + (~p,~p)~n", [A, B, X, Y]),
-    print_equation(Rest).
+to_eqn({X, at, Pos}) -> {#{X => 1}, Pos};
+to_eqn({X, from, Y, Pos}) -> {#{X => 1, Y => -1}, Pos};
+to_eqn({X, between, Y, Z}) -> {#{X => 2, Y => -1, Z => -1}, [0, 0]}.
