@@ -9,10 +9,12 @@
 info() ->
     Examples = [
         {"examples/2026/day9_ex.txt", star1, 290521},
+        {"examples/2026/day9_ex.txt", star2, 662985},
         {"examples/2026/day9_ex2.txt", star1, 50104},
+        {"examples/2026/day9_ex2.txt", star2, 50104},
         {"examples/2026/day9_ex3.txt", star1, 1853455},
-        {"examples/2026/day9_ex4.txt", star1, 1853455},
-        {"examples/2026/day9_ex.txt", star2, unknown}
+        {"examples/2026/day9_ex3.txt", star2, 2663193},
+        {"examples/2026/day9_ex4.txt", star1, 1853455}
     ],
 
     maps:merge(aoc_solution:default_info(), #{
@@ -28,19 +30,33 @@ run(StarOrStars, FileOrData) ->
 
 star1(Board) ->
     Board1 = add_obvious_traces(Board),
-    tools:print_grid(Board1),
+    print(Board1),
     lists:sum([time(Pos, Symbol) || Pos := Symbol <- Board1]).
 
-star2(Data) ->
-    Data,
-    unknown.
+star2(Board) ->
+    {ok, Board2} = add_traces(Board),
+    print(Board2),
+    lists:sum([time(Pos, Symbol) || Pos := Symbol <- Board2]).
 
 read(File) ->
     tools:read_grid(File).
 
+print(Grid) ->
+    Replaced = tools:replace(Grid, #{F => T || F <- "#.7FLJ-|" && T <- "░𜹍┓┏┗┛━┃"}),
+    tools:print_grid(Replaced).
+
+base_time($|) -> 2;
+base_time($-) -> 3;
+base_time($F) -> 5;
+base_time($7) -> 7;
+base_time($L) -> 11;
+base_time($J) -> 13;
+base_time($#) -> 0;
+base_time($.) -> 0.
+
+time({X, Y}, Symbol) -> (Y + 1 + X * 1000) * base_time(Symbol).
+
 add_obvious_traces(Board) ->
-    % tools:print_grid(Board),
-    %  io:format("~n~n"),
     New = #{Pos => N || Pos := Symbol <- Board, Symbol == $., N <- [obvious(Board, Pos)], N /= $.},
     case maps:size(New) of
         0 ->
@@ -48,6 +64,62 @@ add_obvious_traces(Board) ->
         _ ->
             add_obvious_traces(maps:merge(Board, New))
     end.
+
+add_traces(Board1) ->
+    Open = [Pos || Pos := Symbol <- Board1, Symbol == $.],
+    NonBlocked = [Pos || Pos := Symbol <- Board1, Symbol /= $#],
+    add_traces(Board1, length(NonBlocked), Open, [], false).
+
+add_traces(Board, _, [], [], _) ->
+    {ok, Board};
+add_traces(Board, L, [], Left, false) ->
+    add_traces_branch(Board, L, Left, []);
+add_traces(Board, L, [], Left, true) ->
+    add_traces(Board, L, lists:reverse(Left), [], false);
+add_traces(Board, L, [Pos | Rest], Left, Updated) when map_get(Pos, Board) == $. ->
+    Connections = connections(Board, Pos),
+    Update =
+        case tools:count(trace, Connections) of
+            1 -> non_obvious(Connections, Board, L, Pos);
+            _ -> obvious(Board, Pos)
+        end,
+    case Update of
+        $. -> add_traces(Board, L, Rest, [Pos | Left], Updated);
+        S -> add_traces(Board#{Pos => S}, L, Rest, Left, true)
+    end.
+
+add_traces_branch(Board, _, [], Empty) ->
+    {error, {no_branch_point, Board, Empty}};
+add_traces_branch(Board, L, [Pos | Rest], Empty) ->
+    Connections = connections(Board, Pos),
+    case tools:count(trace, Connections) of
+        1 ->
+            {StartDir, Ends, Symbols} = loop_start_ends(Connections),
+
+            NewBoards =
+                [
+                    Board#{Pos => S}
+                 || End <- Ends && S <- Symbols,
+                    not is_incomplete_loop(
+                        Board, L, move(Pos, End), StartDir, move(Pos, StartDir), 2
+                    )
+                ],
+            branch(NewBoards, L, Rest ++ Empty);
+        _ ->
+            add_traces_branch(Board, L, Rest, [Pos | Empty])
+    end.
+
+branch([], _, _) ->
+    {error, branch_failed};
+branch([Board | Rest], L, Open) ->
+    io:format("Branch: ~p ~p~n", [1 + length(Rest), length(Open)]),
+    case add_traces(Board, L, Open, [], false) of
+        {ok, Board} -> {ok, Board};
+        _ -> branch(Rest, L, Open)
+    end.
+
+connections(Board, Pos) ->
+    #{Dir => connection(Board, Pos, Dir) || Dir <- [north, south, east, west]}.
 
 connection(Board, Pos, north) ->
     case maps:get(move(Pos, north), Board, $#) of
@@ -87,38 +159,63 @@ connection(Board, Pos, east) ->
     end.
 
 obvious(Board, Pos) ->
-    case [connection(Board, Pos, Dir) || Dir <- [north, south, west, east]] of
-        [obs, obs, A, B] when A /= obs, B /= obs -> $-;
-        [obs, A, obs, B] when A /= obs, B /= obs -> $F;
-        [obs, A, B, obs] when A /= obs, B /= obs -> $7;
-        [A, obs, obs, B] when A /= obs, B /= obs -> $L;
-        [A, obs, B, obs] when A /= obs, B /= obs -> $J;
-        [A, B, obs, obs] when A /= obs, B /= obs -> $|;
-        [trace, trace, A, B] when A /= trace, B /= trace -> $|;
-        [trace, A, trace, B] when A /= trace, B /= trace -> $J;
-        [trace, A, B, trace] when A /= trace, B /= trace -> $L;
-        [A, trace, trace, B] when A /= trace, B /= trace -> $7;
-        [A, trace, B, trace] when A /= trace, B /= trace -> $F;
-        [A, B, trace, trace] when A /= trace, B /= trace -> $-;
-        _ -> $.
+    obvious(connections(Board, Pos)).
+
+obvious(#{north := trace, south := trace}) -> $|;
+obvious(#{north := trace, east := trace}) -> $L;
+obvious(#{north := trace, west := trace}) -> $J;
+obvious(#{south := trace, east := trace}) -> $F;
+obvious(#{south := trace, west := trace}) -> $7;
+obvious(#{east := trace, west := trace}) -> $-;
+obvious(#{north := obs, south := obs}) -> $-;
+obvious(#{north := obs, east := obs}) -> $7;
+obvious(#{north := obs, west := obs}) -> $F;
+obvious(#{south := obs, east := obs}) -> $J;
+obvious(#{south := obs, west := obs}) -> $L;
+obvious(#{east := obs, west := obs}) -> $|;
+obvious(_) -> $..
+
+non_obvious(Connections, Board, L, Pos) ->
+    {StartDir, Ends, _} = loop_start_ends(Connections),
+
+    HiddenObstructions =
+        #{
+            End => obs
+         || End <- Ends,
+            is_incomplete_loop(Board, L, move(Pos, End), StartDir, move(Pos, StartDir), 2)
+        },
+    obvious(maps:merge(Connections, HiddenObstructions)).
+
+loop_start_ends(#{north := trace}) -> {north, [south, east, west], "|LJ"};
+loop_start_ends(#{south := trace}) -> {south, [north, east, west], "|F7"};
+loop_start_ends(#{east := trace}) -> {east, [north, south, west], "LF-"};
+loop_start_ends(#{west := trace}) -> {west, [north, south, east], "J7-"}.
+
+is_incomplete_loop(_, L, End, _, End, N) ->
+    N < L;
+is_incomplete_loop(Board, L, End, Dir, Pos, N) ->
+    case maps:get(Pos, Board) of
+        $. ->
+            false;
+        Symbol ->
+            {Exits, _} = connects_blocks(Symbol),
+            [NewDir] = Exits -- opposite(Dir),
+            is_incomplete_loop(Board, L, End, NewDir, move(Pos, NewDir), N + 1)
     end.
 
-move({X, Y}, north) ->
-    {X, Y - 1};
-move({X, Y}, south) ->
-    {X, Y + 1};
-move({X, Y}, east) ->
-    {X + 1, Y};
-move({X, Y}, west) ->
-    {X - 1, Y}.
+connects_blocks($|) -> {[north, south], [east, west]};
+connects_blocks($L) -> {[north, east], [south, west]};
+connects_blocks($J) -> {[north, west], [south, east]};
+connects_blocks($F) -> {[south, east], [north, west]};
+connects_blocks($7) -> {[south, west], [north, east]};
+connects_blocks($-) -> {[east, west], [north, south]}.
 
-base_time($|) -> 2;
-base_time($-) -> 3;
-base_time($F) -> 5;
-base_time($7) -> 7;
-base_time($L) -> 11;
-base_time($J) -> 13;
-base_time($#) -> 0;
-base_time($.) -> 0.
+move({X, Y}, north) -> {X, Y - 1};
+move({X, Y}, south) -> {X, Y + 1};
+move({X, Y}, east) -> {X + 1, Y};
+move({X, Y}, west) -> {X - 1, Y}.
 
-time({X, Y}, Symbol) -> (Y + 1 + X * 1000) * base_time(Symbol).
+opposite(north) -> [south];
+opposite(south) -> [north];
+opposite(east) -> [west];
+opposite(west) -> [east].
