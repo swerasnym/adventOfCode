@@ -14,7 +14,8 @@ info() ->
         {"examples/2026/day9_ex2.txt", star2, 50104},
         {"examples/2026/day9_ex3.txt", star1, 1853455},
         {"examples/2026/day9_ex3.txt", star2, 2663193},
-        {"examples/2026/day9_ex4.txt", star1, 1853455}
+        {"examples/2026/day9_ex4.txt", star1, 1853455},
+        {"examples/2026/day9_ex5.txt", star2, 319393}
     ],
 
     maps:merge(aoc_solution:default_info(), #{
@@ -70,8 +71,13 @@ add_traces(Board1) ->
     NonBlocked = [Pos || Pos := Symbol <- Board1, Symbol /= $#],
     add_traces(Board1, length(NonBlocked), Open, [], false).
 
-add_traces(Board, _, [], [], _) ->
-    {ok, Board};
+add_traces(Board, L, [], [], _) ->
+    [{Pos, Symbol} | _] = [{K, V} || K := V <- Board, V /= $#],
+    {[D1, D2], _} = connects_blocks(Symbol),
+    case is_incomplete_loop(Board, L, move(Pos, D2), D1, move(Pos, D1), 2) of
+        true -> {incomplete, Board};
+        false -> {ok, Board}
+    end;
 add_traces(Board, L, [], Left, false) ->
     add_traces_branch(Board, L, Left, []);
 add_traces(Board, L, [], Left, true) ->
@@ -100,6 +106,7 @@ add_traces_branch(Board, L, [Pos | Rest], Empty) ->
                 [
                     Board#{Pos => S}
                  || End <- Ends && S <- Symbols,
+                    maps:get(End, Connections) /= obs,
                     not is_incomplete_loop(
                         Board, L, move(Pos, End), StartDir, move(Pos, StartDir), 2
                     )
@@ -113,8 +120,9 @@ branch([], _, _) ->
     {error, branch_failed};
 branch([Board | Rest], L, Open) ->
     io:format("Branch: ~p ~p~n", [1 + length(Rest), length(Open)]),
+    print(Board),
     case add_traces(Board, L, Open, [], false) of
-        {ok, Board} -> {ok, Board};
+        {ok, BoardOut} -> {ok, BoardOut};
         _ -> branch(Rest, L, Open)
     end.
 
@@ -182,6 +190,7 @@ non_obvious(Connections, Board, L, Pos) ->
         #{
             End => obs
          || End <- Ends,
+            maps:get(End, Connections) /= obs,
             is_incomplete_loop(Board, L, move(Pos, End), StartDir, move(Pos, StartDir), 2)
         },
     obvious(maps:merge(Connections, HiddenObstructions)).
