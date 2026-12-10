@@ -47,11 +47,11 @@ run(Ic, Instructions, Acc) ->
         loop ->
             {Ic, Acc};
         {nop, _} ->
-            run(Ic + 1, maps:without([Ic], Instructions), Acc);
+            run(Ic + 1, maps:remove(Ic, Instructions), Acc);
         {acc, Value} ->
-            run(Ic + 1, maps:without([Ic], Instructions), Acc + Value);
+            run(Ic + 1, maps:remove(Ic, Instructions), Acc + Value);
         {jmp, Value} ->
-            run(Ic + Value, maps:without([Ic], Instructions), Acc)
+            run(Ic + Value, maps:remove(Ic, Instructions), Acc)
     end.
 
 update(jmp) ->

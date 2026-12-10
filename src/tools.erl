@@ -89,7 +89,7 @@ tools used for solving AdventOfCode
 -export([binary_to_hex_string/1]).
 -export([binary_to_bit_string/1]).
 
--export_type([pos2d/0, grid/0, max_grid/0, grid_transform/0]).
+-export_type([pos2d/0, grid/0, grid/1, grid/2, grid_fun3/1, max_grid/1, grid_transform/1]).
 
 -spec whitespace() -> string().
 whitespace() ->
@@ -438,9 +438,6 @@ parse_format(String, Format, rest) ->
             error({What, Format, String})
     end.
 
-%% ------------------------
-%% grid
-
 ensure_period_at_end(String) ->
     case lists:last(String) of
         $. ->
@@ -454,44 +451,93 @@ as_term(String) ->
     {ok, Term} = erl_parse:parse_term(Tokens),
     Term.
 
+%% ------------------------
+%% ## grid functions
+
 -type pos2d() :: {integer(), integer()}.
--type grid() :: #{pos2d() | dynamic() => dynamic()}.
--type max_grid() :: #{pos2d() | dynamic() => dynamic(), max => pos2d()}.
--type grid_transform() ::
-    none
-    | #{char() => any()}
-    | fun((Char :: char()) -> dynamic())
-    | fun((Pos :: pos2d(), Char :: char()) -> dynamic())
-    | fun((Grid :: grid(), Pos :: pos2d(), Char :: char()) -> grid()).
 
--spec drop_max(Grid :: grid() | max_grid()) -> grid().
+-type grid() :: grid(pos2d(), char()).
+-type grid(B) :: grid(pos2d(), B).
+-type grid(A, B) :: #{A => B}.
+-type max_grid(B) :: #{max := pos2d(), pos2d() => B}.
+
+-type grid_fun3(A) :: fun((Grid :: #{} | A, Pos :: pos2d(), Char :: char()) -> A).
+
+-type grid_transform(A) ::
+    {[char()], [A]}
+    | #{char() => A}
+    | fun((Char :: char()) -> A)
+    | fun((Pos :: pos2d(), Char :: char()) -> A)
+    | grid_fun3(grid(A)).
+
+-doc """
+Drops the special key `max` from a grid, if it exists.
+""".
+-spec drop_max
+    (Grid :: grid(A, B)) -> grid(A, B);
+    (Grid :: max_grid(A)) -> grid(A).
 drop_max(Grid) ->
-    maps:without([max], Grid).
+    maps:remove(max, Grid).
 
--spec add_max(Grid :: grid() | max_grid()) -> max_grid().
+-doc """
+Inserts a key `max => {Xmax, Ymax}` into the grid, corresponding to the highest X and Y values respectively, for any position in the grid.
+
+Note: this is different from calling
+```erlang
+lists:max(map:keys(Grid)).
+```
+""".
+-spec add_max(Grid :: grid(A) | max_grid(A)) -> max_grid(A).
 add_max(Grid) ->
     Grid#{max => max_grid(Grid)}.
 
+-doc """
+ Reads a file into a grid of characters.
+""".
+-doc #{equiv => read_grid(String, none)}.
 -spec read_grid(File :: string()) -> grid().
 read_grid(File) ->
     parse_grid(read_string(File), {0, 0}, #{}, none).
 
--spec read_grid(File :: string(), Transform :: grid_transform()) -> grid().
+-doc """
+ Reads a file into a grid, applying a transformation to its non newline characters depending on the transform.
+
+ See `parse_grid/2` for a description of the transforms.
+""".
+-spec read_grid
+    (File :: string(), 'none') -> grid();
+    (File :: string(), Transform :: grid_transform(A)) -> grid(A);
+    (File :: string(), Transform :: grid_fun3(B)) -> B.
 read_grid(File, Transform) ->
     parse_grid(read_string(File), {0, 0}, #{}, Transform).
 
+-doc """
+ Parses a string into a grid of characters.
+""".
+-doc #{equiv => parse_grid(String, none)}.
 -spec parse_grid(String :: string()) -> grid().
 parse_grid(String) ->
     parse_grid(String, {0, 0}, #{}, none).
 
--spec parse_grid(String :: unicode:chardata(), Transform :: grid_transform()) -> grid().
+-doc """
+ Parses a string into a grid, applying a transformation to its non newline characters depending on the transform.
+
+- `none`: Keep the characters as is.
+- `{From, To}`: Replaces each character in `From`, with the element at the same position in `To`.
+- `#{From => To}`: Replaces each character given by `From` by the corresponding element `To`.
+- `fun(Character) -> To`: Replaces each character with the result of calling the function.
+- `fun(Pos, Character) -> To`: Replaces each character with the result of calling the function, with `Pos` being the current position in the grid.
+- `fun(GridIn, Pos, Character) -> GridOut`: Folds the grid using the specified function. This allows to e.g. drop some positions from the grid.
+""".
+-spec parse_grid
+    (String :: string(), 'none') -> grid();
+    (String :: string(), Transform :: grid_transform(A)) -> grid(A);
+    (String :: string(), Transform :: grid_fun3(B)) -> B.
+parse_grid(String, {From, To}) when is_list(From), is_list(To) ->
+    parse_grid(String, {0, 0}, #{}, #{F => T || F <- From && T <- To});
 parse_grid(String, Transform) ->
     parse_grid(String, {0, 0}, #{}, Transform).
 
--spec parse_grid(
-    String :: unicode:chardata(), Pos :: pos2d(), Grid :: grid(), Transform :: grid_transform()
-) ->
-    grid().
 parse_grid([], _, Grid, _) ->
     Grid;
 parse_grid([$\n], _, Grid, _) ->
@@ -509,11 +555,13 @@ parse_grid([Char | Rest], {X, Y} = Pos, Grid, Transform) ->
         end,
     parse_grid(Rest, {X + 1, Y}, NewGrid, Transform).
 
--spec lists_to_grid(NestledList :: [[any()]]) -> grid().
+-doc """
+ Transforms double nested list into a grid with the same elements.
+""".
+-spec lists_to_grid(NestledList :: [[A]]) -> grid(A).
 lists_to_grid(NestledList) ->
     lists_to_grid({0, 0}, NestledList, #{}).
 
--spec lists_to_grid(Pos :: pos2d(), NestledList :: [[any()]], Grid :: grid()) -> grid().
 lists_to_grid({X, Y} = Pos, [[Front | RowRest] | Rest], Grid) ->
     lists_to_grid({X + 1, Y}, [RowRest | Rest], Grid#{Pos => Front});
 lists_to_grid({_X, Y}, [[] | Rest], Grid) ->
@@ -521,47 +569,90 @@ lists_to_grid({_X, Y}, [[] | Rest], Grid) ->
 lists_to_grid(_, [], Grid) ->
     Grid.
 
+-doc """
+ Transforms a grid to a double nested list of its elements.
+""".
+-spec grid_to_lists(Grid :: grid(A) | max_grid(A)) -> [[A]].
+grid_to_lists(#{max := {Xmax, Ymax}} = Grid) ->
+    Grid1 = drop_max(Grid),
+    [[maps:get({X, Y}, Grid1) || X <- lists:seq(0, Xmax)] || Y <- lists:seq(0, Ymax)];
 grid_to_lists(Grid) ->
-    grid_to_lists(Grid, missing).
+    grid_to_lists(grid_from_2d(Grid)).
 
-grid_to_lists(#{max := {Xmax, Ymax}} = Grid, Missing) ->
-    [[maps:get({X, Y}, Grid, Missing) || X <- lists:seq(0, Xmax)] || Y <- lists:seq(0, Ymax)];
-grid_to_lists(Map, Missing) ->
-    grid_to_lists(grid_from_2d(Map), Missing).
+-doc """
+ Transforms a grid to a double nested list of its elements, inserting `Default` for positions missing an element.
+""".
+-spec grid_to_lists(Grid :: grid(A) | max_grid(A), Default :: B) -> [[A | B]].
+grid_to_lists(#{max := {Xmax, Ymax}} = Grid, Default) ->
+    Grid1 = drop_max(Grid),
+    [[maps:get({X, Y}, Grid1, Default) || X <- lists:seq(0, Xmax)] || Y <- lists:seq(0, Ymax)];
+grid_to_lists(Map, Default) ->
+    grid_to_lists(grid_from_2d(Map), Default).
 
+-doc """
+ Rotates a grid 90 degrees counter clockwise.
+""".
+-doc #{equiv => rotate_grid(Grid, ccw)}.
+-spec rotate_grid
+    (Grid :: grid(A)) -> grid(A);
+    (Grid :: max_grid(A)) -> max_grid(A).
 rotate_grid(Grid) ->
     rotate_grid(Grid, ccw).
 
+-doc """
+ Rotates a grid 90 degrees, the parameter `Dir` determents the direction: `cw` for clockwise, `ccw` for counter clockwise.
+""".
+-doc #{group => "Grid"}.
+-spec rotate_grid
+    (Grid :: grid(A), Dir :: ccw | cw) -> grid(A);
+    (Grid :: max_grid(A), Dir :: ccw | cw) -> max_grid(A).
 rotate_grid(#{max := {Xmax, Ymax}} = Grid, ccw) ->
-    NewGrid = #{{Y, Xmax - X} => Value || {X, Y} := Value <- Grid},
+    NewGrid = #{{Y, Xmax - X} => Value || {X, Y} := Value <- drop_max(Grid)},
     NewGrid#{max => {Ymax, Xmax}};
 rotate_grid(#{max := {Xmax, Ymax}} = Grid, cw) ->
-    NewGrid = #{{Ymax - Y, X} => Value || {X, Y} := Value <- Grid},
+    NewGrid = #{{Ymax - Y, X} => Value || {X, Y} := Value <- drop_max(Grid)},
     NewGrid#{max => {Ymax, Xmax}};
 rotate_grid(Grid, Dir) ->
     drop_max(rotate_grid(add_max(Grid), Dir)).
 
+-doc """
+ Flips a grid around a line parallel with the X axis
+""".
+-doc #{equiv => flip_grid(Grid, x)}.
+-spec flip_grid
+    (Grid :: grid(A)) -> grid(A);
+    (Grid :: max_grid(A)) -> max_grid(A).
 flip_grid(Grid) ->
     flip_grid(Grid, x).
 
-flip_grid(#{max := {Xmax, Ymax}} = Grid, x) ->
-    NewGrid =
-        maps:from_list([{{Xmax - X, Y}, Value} || {{X, Y}, Value} <- maps:to_list(Grid)]),
-    NewGrid#{max => {Xmax, Ymax}};
+-doc """
+ Flips a grid around a line parallel with the axis specified by `Axis`.
+""".
+-spec flip_grid
+    (Grid :: grid(A), Axis :: x | y) -> grid(A);
+    (Grid :: max_grid(A), Axis :: x | y) -> max_grid(A).
 flip_grid(#{max := {Xmax, Ymax}} = Grid, y) ->
-    NewGrid =
-        maps:from_list([{{X, Ymax - Y}, Value} || {{X, Y}, Value} <- maps:to_list(Grid)]),
+    NewGrid = #{{Xmax - X, Y} => Value || {X, Y} := Value <- drop_max(Grid)},
+    NewGrid#{max => {Xmax, Ymax}};
+flip_grid(#{max := {Xmax, Ymax}} = Grid, x) ->
+    NewGrid = #{{X, Ymax - Y} => Value || {X, Y} := Value <- drop_max(Grid)},
     NewGrid#{max => {Xmax, Ymax}};
 flip_grid(Grid, Axis) ->
     drop_max(flip_grid(add_max(Grid), Axis)).
 
+-doc """
+ Prints a grids string representation to `standard_io`, with missing positions represented by a space.
+""".
+-spec print_grid(Grid :: grid(A) | max_grid(A)) -> ok when A :: char().
 print_grid(Grid) ->
     io:format("~ts~n", [grid_to_string(Grid)]).
 
+-spec grid_to_string(Grid :: grid(A) | max_grid(A)) -> string() when A :: char().
 grid_to_string(#{max := {Xmax, Ymax}} = Grid) ->
+    Grid1 = drop_max(Grid),
     string:join(
         [
-            [maps:get({X, Y}, Grid, $\s) || X <- lists:seq(0, Xmax)]
+            [maps:get({X, Y}, Grid1, $\s) || X <- lists:seq(0, Xmax)]
          || Y <- lists:seq(0, Ymax)
         ],
         "\n"
@@ -569,6 +660,10 @@ grid_to_string(#{max := {Xmax, Ymax}} = Grid) ->
 grid_to_string(Map) ->
     grid_to_string(grid_from_2d(Map)).
 
+-doc """
+ Selects the subsection bounded by `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}`.
+""".
+-spec sub_grid(Grid :: grid(A) | max_grid(A), Min :: pos2d(), Max :: pos2d()) -> max_grid(A).
 sub_grid(Grid, {Xmin, Ymin}, {Xmax, Ymax}) ->
     SubGrid =
         maps:from_list([
@@ -592,15 +687,26 @@ max_grid(Grid) ->
     {{_, Xmax}, {_, Ymax}} = min_max_grid(Grid),
     {Xmax, Ymax}.
 
+-doc """
+ Finds `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}` ignoring any hint from a max element.
+""".
+-spec min_max_grid(Grid :: grid(A) | max_grid(A)) -> {Min :: pos2d(), Max :: pos2d()} when
+    A :: any().
 min_max_grid(Grid) ->
-    {XList, YList} = lists:unzip(maps:keys(maps:without([max], Grid))),
+    {XList, YList} = lists:unzip(maps:keys(drop_max(Grid))),
     {{lists:min(XList), lists:max(XList)}, {lists:min(YList), lists:max(YList)}}.
 
+-doc """
+ Translates the grid by adding `{Dx, Dy}` to all positions.
+""".
+-spec translate_grid
+    (Grid :: grid(A), {Dx :: integer(), Dy :: integer()}) -> grid(A);
+    (Grid :: max_grid(A), {Dx :: integer(), Dy :: integer()}) -> max_grid(A).
 translate_grid(#{max := {Mx, My}} = Grid, {Dx, Dy}) ->
-    M2 = maps:from_list([{{X + Dx, Y + Dy}, Value} || {{X, Y}, Value} <- maps:to_list(Grid)]),
+    M2 = #{{X + Dx, Y + Dy} => Value || {X, Y} := Value <- drop_max(Grid)},
     M2#{max => {Mx + Dx, My + Dy}};
 translate_grid(Grid, {Dx, Dy}) ->
-    maps:from_list([{{X + Dx, Y + Dy}, Value} || {{X, Y}, Value} <- maps:to_list(Grid)]).
+    #{{X + Dx, Y + Dy} => Value || {X, Y} := Value <- drop_max(Grid)}.
 
 %%%%%%%%%%%%%%%%
 %% math
