@@ -1,4 +1,6 @@
 -module(tools).
+
+-export([parallel_map/2]).
 -moduledoc """
 tools used for solving AdventOfCode
 """.
@@ -903,3 +905,18 @@ binary_to_hex_string(Bin) ->
 
 binary_to_bit_string(Bin) ->
     [B + $0 || <<B:1>> <= Bin].
+
+parallel_map(Fun, List) ->
+    Parent = self(),
+    Job = fun(X) ->
+        Ref = make_ref(),
+        spawn(fun() -> Parent ! {Ref, Fun(X)} end),
+        Ref
+    end,
+    Refs = [Job(X) || X <- List],
+    [
+        receive
+            {Ref, Result} -> Result
+        end
+     || Ref <- Refs
+    ].

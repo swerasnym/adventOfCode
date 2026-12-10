@@ -27,7 +27,7 @@ star1(Maps) ->
     tools:product([search(Map) || Map <- Maps]).
 
 star2(Maps) ->
-    tools:product([search2(Map) || Map <- Maps]).
+    tools:product(tools:parallel_map(fun search2/1, Maps)).
 
 read(File) ->
     tools:read_blocks(File, fun tools:parse_grid/1).
