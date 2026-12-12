@@ -8,8 +8,7 @@
 
 info() ->
     Examples = [
-        {"examples/2026/day12_ex.txt", star1, unknown},
-        {"examples/2026/day12_ex.txt", star2, unknown}
+        {"examples/2026/day12_ex.txt", star1, 19472200}
     ],
 
     maps:merge(aoc_solution:default_info(), #{
@@ -24,13 +23,28 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(Rooms) ->
+    {_, _, Mun} = hd(Rooms),
+    {Dim, Dim} = lists:max(maps:keys(Mun)),
     MundaneC = #{R => mundane_cost(M) || {R, _, M} <- Rooms},
-    Exp = #{[R] => expand(Req, MundaneC) || {R, Req, _} <- Rooms},
-    {MundaneC, Exp}.
+    Exp1 = #{R => expand(Req, MundaneC) || {R, Req, _} <- Rooms},
+    Exp2 = #{R => expand(Req, Exp1) || {R, Req, _} <- Rooms},
+    Exp3 = #{R => expand(Req, Exp2) || {R, Req, _} <- Rooms},
+    Exp4 = #{R => expand(Req, Exp3) || {R, Req, _} <- Rooms},
+    Exp5 = #{R => expand(Req, Exp4) || {R, Req, _} <- Rooms},
+    Exp6 = #{R => expand(Req, Exp5) || {R, Req, _} <- Rooms},
+    Exp7 = #{R => expand(Req, Exp6) || {R, Req, _} <- Rooms},
+    Exp8 = #{R => expand(Req, Exp7) || {R, Req, _} <- Rooms},
+    Exp9 = #{R => expand(Req, Exp8) || {R, Req, _} <- Rooms},
 
-star2(Data) ->
-    Data,
-    unknown.
+    lists:min([
+        Dist - 1
+     || [{0, _} | _] := Paths <- maps:get($T, Exp9),
+        {{X, _}, _} := {Dist, _, _} <- Paths,
+        X == Dim + 1
+    ]).
+
+star2(_) ->
+    {done, "Delivered Supplies!"}.
 
 read(File) ->
     [parse_room(R) || R <- tools:group(3, tools:read_blocks(File))].
@@ -47,13 +61,13 @@ mundane_cost(Mundane) ->
     Doors = [{0, Mid}, {Mid, 0}, {Mid, Dim}, {Dim, Mid}],
     Dps = [{-1, 0}, {0, -1}, {0, 1}, {1, 0}],
     ExitDps = #{Door => Dp || Door <- Doors && Dp <- Dps},
-    Entry = [{Dim, Mid}, {Mid, Dim}, {Mid, 0}, {0, Mid}],
+    Entry = [[{Dim, Mid}], [{Mid, Dim}], [{Mid, 0}], [{0, Mid}]],
     ExitEntry = #{Door => E || Door <- Doors && E <- Entry},
 
     [$. = maps:get(Door, Mundane) || Door <- Doors],
     Unfiltered =
         #{
-            S =>
+            [S] =>
                 #{
                     E => {Dist + 1, maps:get(E, ExitDps), maps:get(E, ExitEntry)}
                  || E <- Doors, S /= E, Dist <- bfs(S, E, neighbours(Mundane)), Dist /= none
@@ -76,73 +90,48 @@ bfs(Start, End, Neighbours) ->
 
 expand(Recursive, Costs) ->
     {Dim, Dim} = lists:max(maps:keys(Recursive)),
-    Mid = Dim div 2,
-    tools:print_grid(Recursive),
-    Edges = [{{0, X}, {0, Mid}}, {{X,0} ,{Mid, 0}}, {{X,Dim}, {Mid, Dim}}, {{Dim, X},{Dim, Mid}}  || X <- lists:seq(0, Dim)],
-    #{E => dijkstra(E, Recursive, Costs, Edges) || E <- lists:sort(Edges)}.
+    Edges = build_edges(Dim, Costs),
+    Unfiltered = #{E => dijkstra(E, Recursive, Costs, Dim) || E <- lists:sort(Edges)},
+    #{[Pos | SubPos] => N || {Pos, SubPos} := N <- Unfiltered, maps:size(N) /= 0}.
 
-dijkstra({Pos, _} = From, Recursive, Costs, Edges) ->
-    io:format("----~p~n", [From]),
+dijkstra(From, Recursive, Costs, Dim) ->
     {no_path, Visited} = aoc_graph:dijkstra(
         From, fun(_) -> false end, neighbours(Recursive, Costs)
     ),
-    Res = #{K => V || {P, _} = K := V <- Visited, not maps:is_key(P, Recursive)},
-    io:format("~p~n~n", [Res]),
+    #{
+        K => process_endpoint(V, K, Dim)
+     || {P, _} = K := V <- Visited, not maps:is_key(P, Recursive)
+    }.
 
-    Res.
+build_edges(Dim, Costs) ->
+    Entries = [E || _Room := M <- Costs, E := _ <- M],
+    Raw = [
+        [{{0, X}, west}, {{X, 0}, north}, {{X, Dim}, south}, {{Dim, X}, east}]
+     || X <- lists:seq(0, Dim)
+    ],
+    [{E, S} || {E, Dir} <- lists:flatten(Raw), S <- find_sub_edges(Dir, Entries, Dim)].
+
+find_sub_edges(Dir, Entries, Dim) ->
+    case Dir of
+        north -> [S || [{_, 0} | _] = S <- Entries];
+        south -> [S || [{_, D} | _] = S <- Entries, D == Dim];
+        east -> [S || [{D, _} | _] = S <- Entries, D == Dim];
+        west -> [S || [{0, _} | _] = S <- Entries]
+    end.
+
+process_endpoint({Dist, _}, {{X, Y}, SubPos}, Dim) ->
+    DP1 = Dim + 1,
+    case {X, Y} of
+        {-1, Y} -> {Dist, {-1, 0}, [{Dim, Y} | SubPos]};
+        {X, -1} -> {Dist, {0, -1}, [{X, Dim} | SubPos]};
+        {DP1, Y} -> {Dist, {1, 0}, [{0, Y} | SubPos]};
+        {X, DP1} -> {Dist, {0, 1}, [{X, 0} | SubPos]}
+    end.
 
 neighbours(Map, CostsMaps) ->
     fun({Pos, SubPos}) ->
         Room = maps:get(Pos, Map, []),
         CostsMap = maps:get(Room, CostsMaps, #{}),
         Costs = maps:get(SubPos, CostsMap, #{}),
-        N = [{Dist, {aoc_vector:add(Pos, Dp), SubPosN}} || _ := {Dist, Dp, SubPosN} <- Costs],
-        io:format("~s: ~p ~p : ~p~n", [[Room], Pos, SubPos, N]),
-        N
+        [{Dist, {aoc_vector:add(Pos, Dp), SubPosN}} || _ := {Dist, Dp, SubPosN} <- Costs]
     end.
-
-% trivial_costs(Map) ->
-%     Keys = maps:keys(Map),
-%     #{{K1, K2} => 1 || K1 <- Keys, K2 <- Keys}.
-
-% calculate_cost(Start, End, Map, Costs) ->
-%     {Dist, _, _} = aoc_graph:dijkstra(Start, End, neighbours(Map, Costs)),
-%     Dist.
-
-
-% move(Pos, $^) -> aoc_vector:add(Pos, {0, -1});
-% move(Pos, $v) -> aoc_vector:add(Pos, {0, 1});
-% move(Pos, $>) -> aoc_vector:add(Pos, {1, 0});
-% move(Pos, $<) -> aoc_vector:add(Pos, {-1, 0}).
-
-
-
-% ##.## ##.## ##.## ##.## ##.##
-% ###.# #..## ##..# ##..# ###.#
-% ..#.. ..#.. ..#.. ..#.. ..#..
-% #.### ##..# #..## #..## #.###
-% ##.## ##.## ##.## ##.## ##.##
-%
-% ##.## ##.## ##.## ##.## ##.##
-% #..## ###.# #..## ###.# ##..#
-% ..#.. ..#.. ..#.. ..#.. ..#..
-% ##..# #.### ##..# #.### #..##
-% ##.## ##.## ##.## ##.## ##.##
-%
-% ##.## ##.## ##.## ##.## ##.##
-% ##..# ##..# ##..# #..## ##..#
-% SO#OO OO#OO OO#.. ..#OO OO#OO
-% #OOO# #OOO# #OO## ##OO# #OOO#
-% ##.## ##.## ##O## ##O## ##.##
-%
-% ##.## ##.## ##O## ##O## ##.##
-% ##..# ##..# ##OO# #OO## ###.#
-% ..#.. ..#.. ..#OO OO#.. ..#..
-% #..## #..## #..## ##..# #.###
-% ##.## ##.## ##.## ##.## ##.##
-%
-% ##.## ##.## ##.## ##.## ##.##
-% ###.# ###.# ##..# ###.# ##..#
-% ..#.. ..#.. ..#.. ..#.. ..#..
-% #.### #.### #..## #.### #..##
-% ##.## ##.## ##.## ##.## ##.##
