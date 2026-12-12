@@ -99,19 +99,15 @@ run_interval({Func, {acc, Op, Num} = When}, {{AccMin, AccMax}, C}) ->
     Res.
 
 run_operator(true, _) -> true;
-run_operator({Num, "-", acc}, Num) -> 0;
 run_operator({acc, "+", _}, inf) -> inf;
-run_operator({acc, "+", _}, neg_inf) -> neg_inf;
 run_operator({_, "-", acc}, inf) -> neg_inf;
+run_operator({acc, "<", _}, inf) -> false;
+run_operator({acc, ">", _}, inf) -> true;
+run_operator({acc, "+", _}, neg_inf) -> neg_inf;
 run_operator({_, "-", acc}, neg_inf) -> inf;
 run_operator({acc, "<", _}, neg_inf) -> true;
-run_operator({acc, "<", _}, inf) -> false;
 run_operator({acc, ">", _}, neg_inf) -> false;
-run_operator({acc, ">", _}, inf) -> true;
 run_operator({acc, "+", Num}, Acc) -> Acc + Num;
-run_operator({acc, "+", Num}, Acc) -> Acc + Num;
-run_operator({neg_inf, "-", acc}, _) -> neg_inf;
-run_operator({inf, "-", acc}, _) -> inf;
 run_operator({Num, "-", acc}, Acc) -> Num - Acc;
 run_operator({acc, "<", Num}, Acc) -> Acc < Num;
 run_operator({acc, ">", Num}, Acc) -> Acc > Num.
@@ -123,14 +119,12 @@ sort({neg_inf, A}) -> {neg_inf, A};
 sort({A, B}) when A > B -> {B, A};
 sort(Int) -> Int.
 
-contains_2026({2026, _}) -> true;
-contains_2026({_, 2026}) -> true;
-contains_2026({A, B}) -> A < 2026 andalso B > 2026.
+contains_2026({A, inf}) -> A =< 2026;
+contains_2026({neg_inf, A}) -> A >= 2026;
+contains_2026({A, B}) -> A =< 2026 andalso B >= 2026.
 
 combine([], Res) ->
     Res;
-% combine([A | Rest], []) ->
-%     combine(Rest, [A]);
 combine([{A, C1} | Rest], [{A, C2} | Out]) ->
     combine(Rest, [{A, C1 + C2} | Out]);
 combine([A | Rest], Out) ->
