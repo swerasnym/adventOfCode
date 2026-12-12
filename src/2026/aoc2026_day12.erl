@@ -23,22 +23,13 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(Rooms) ->
-    {_, _, Mun} = hd(Rooms),
+    [{_, _, Mun} | _] = Rooms,
     {Dim, Dim} = lists:max(maps:keys(Mun)),
-    MundaneC = #{R => mundane_cost(M) || {R, _, M} <- Rooms},
-    Exp1 = #{R => expand(Req, MundaneC) || {R, Req, _} <- Rooms},
-    Exp2 = #{R => expand(Req, Exp1) || {R, Req, _} <- Rooms},
-    Exp3 = #{R => expand(Req, Exp2) || {R, Req, _} <- Rooms},
-    Exp4 = #{R => expand(Req, Exp3) || {R, Req, _} <- Rooms},
-    Exp5 = #{R => expand(Req, Exp4) || {R, Req, _} <- Rooms},
-    Exp6 = #{R => expand(Req, Exp5) || {R, Req, _} <- Rooms},
-    Exp7 = #{R => expand(Req, Exp6) || {R, Req, _} <- Rooms},
-    Exp8 = #{R => expand(Req, Exp7) || {R, Req, _} <- Rooms},
-    Exp9 = #{R => expand(Req, Exp8) || {R, Req, _} <- Rooms},
+    Exp = tools:repeat(9, fun(Costs) -> expand_all(Rooms, Costs, Dim) end, mundane_all(Rooms, Dim)),
 
     lists:min([
         Dist - 1
-     || [{0, _} | _] := Paths <- maps:get($T, Exp9),
+     || [{0, _} | _] := Paths <- maps:get($T, Exp),
         {{X, _}, _} := {Dist, _, _} <- Paths,
         X == Dim + 1
     ]).
@@ -55,8 +46,10 @@ parse_room({"Room " ++ Room, Grid1, Grid2}) ->
     [$", C, $", $:] = Room,
     {C, tools:parse_grid(Grid1), tools:parse_grid(Grid2)}.
 
-mundane_cost(Mundane) ->
-    {Dim, Dim} = lists:max(maps:keys(Mundane)),
+mundane_all(Rooms, Dim) ->
+    #{R => mundane(Mundane, Dim) || {R, _, Mundane} <- Rooms}.
+
+mundane(Mundane, Dim) ->
     Mid = Dim div 2,
     Doors = [{0, Mid}, {Mid, 0}, {Mid, Dim}, {Dim, Mid}],
     Unfiltered = #{D => bfs(D, Mundane, Dim) || D <- Doors},
@@ -82,8 +75,10 @@ bfs(From, Mundane, Dim) ->
      || K := {D, _} = V <:- Visited, not maps:is_key(K, Mundane), D > 1
     }.
 
-expand(Recursive, Costs) ->
-    {Dim, Dim} = lists:max(maps:keys(Recursive)),
+expand_all(Rooms, Costs, Dim) ->
+    #{R => expand(Recursive, Costs, Dim) || {R, Recursive, _} <- Rooms}.
+
+expand(Recursive, Costs, Dim) ->
     Edges = build_edges(Dim, Recursive, Costs),
     Unfiltered = #{E => dijkstra(E, Recursive, Costs, Dim) || E <- lists:sort(Edges)},
     #{[Pos | SubPos] => N || {Pos, SubPos} := N <- Unfiltered, maps:size(N) /= 0}.
