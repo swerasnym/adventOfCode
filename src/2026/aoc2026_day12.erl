@@ -59,38 +59,32 @@ mundane_cost(Mundane) ->
     {Dim, Dim} = lists:max(maps:keys(Mundane)),
     Mid = Dim div 2,
     Doors = [{0, Mid}, {Mid, 0}, {Mid, Dim}, {Dim, Mid}],
-    Dps = [{-1, 0}, {0, -1}, {0, 1}, {1, 0}],
-    ExitDps = #{Door => Dp || Door <- Doors && Dp <- Dps},
-    Entry = [[{Dim, Mid}], [{Mid, Dim}], [{Mid, 0}], [{0, Mid}]],
-    ExitEntry = #{Door => E || Door <- Doors && E <- Entry},
-
-    [$. = maps:get(Door, Mundane) || Door <- Doors],
-    Unfiltered =
-        #{
-            [S] =>
-                #{
-                    E => {Dist + 1, maps:get(E, ExitDps), maps:get(E, ExitEntry)}
-                 || E <- Doors, S /= E, Dist <- bfs(S, E, neighbours(Mundane)), Dist /= none
-                }
-         || S <- Doors
-        },
-    #{S => N || S := N <- Unfiltered, maps:size(N) /= 0}.
+    Unfiltered = #{D => bfs(D, Mundane, Dim) || D <- Doors},
+    #{[S] => N || S := N <- Unfiltered, maps:size(N) /= 0}.
 
 neighbours(Map) ->
     fun(Pos) ->
-        Ns = [aoc_vector:add(Pos, Dp) || Dp <- [{1, 0}, {0, 1}, {0, -1}, {-1, 0}]],
-        [N || N <- Ns, maps:get(N, Map, $#) /= $#]
+        case maps:is_key(Pos, Map) of
+            false ->
+                [];
+            true ->
+                Ns = [aoc_vector:add(Pos, Dp) || Dp <- [{1, 0}, {0, 1}, {0, -1}, {-1, 0}]],
+                [N || N <- Ns, maps:get(N, Map, outside) /= $#]
+        end
     end.
 
-bfs(Start, End, Neighbours) ->
-    case aoc_graph:bfs(Start, End, Neighbours) of
-        {Dist, _, _} -> [Dist];
-        {no_path, _} -> [none]
-    end.
+bfs(From, Mundane, Dim) ->
+    {no_path, Visited} = aoc_graph:bfs(
+        From, fun(_) -> false end, neighbours(Mundane)
+    ),
+    #{
+        K => process_endpoint(V, {K, []}, Dim)
+     || K := {D, _} = V <:- Visited, not maps:is_key(K, Mundane), D > 1
+    }.
 
 expand(Recursive, Costs) ->
     {Dim, Dim} = lists:max(maps:keys(Recursive)),
-    Edges = build_edges(Dim, Costs),
+    Edges = build_edges(Dim, Recursive, Costs),
     Unfiltered = #{E => dijkstra(E, Recursive, Costs, Dim) || E <- lists:sort(Edges)},
     #{[Pos | SubPos] => N || {Pos, SubPos} := N <- Unfiltered, maps:size(N) /= 0}.
 
@@ -103,15 +97,20 @@ dijkstra(From, Recursive, Costs, Dim) ->
      || {P, _} = K := V <- Visited, not maps:is_key(P, Recursive)
     }.
 
-build_edges(Dim, Costs) ->
-    Entries = [E || _Room := M <- Costs, E := _ <- M],
+build_edges(Dim, Recursive, Costs) ->
+    RoomEntries = #{R => [E || E := _ <- M] || R := M <- Costs},
     Raw = [
         [{{0, X}, west}, {{X, 0}, north}, {{X, Dim}, south}, {{Dim, X}, east}]
      || X <- lists:seq(0, Dim)
     ],
-    [{E, S} || {E, Dir} <- lists:flatten(Raw), S <- find_sub_edges(Dir, Entries, Dim)].
+    [
+        {E, S}
+     || {E, Dir} <- lists:flatten(Raw), S <- find_sub_edges(E, Dir, Recursive, RoomEntries, Dim)
+    ].
 
-find_sub_edges(Dir, Entries, Dim) ->
+find_sub_edges(Pos, Dir, Recursive, RoomEntries, Dim) ->
+    Room = maps:get(Pos, Recursive),
+    Entries = maps:get(Room, RoomEntries),
     case Dir of
         north -> [S || [{_, 0} | _] = S <- Entries];
         south -> [S || [{_, D} | _] = S <- Entries, D == Dim];
@@ -127,7 +126,6 @@ process_endpoint({Dist, _}, {{X, Y}, SubPos}, Dim) ->
         {DP1, Y} -> {Dist, {1, 0}, [{0, Y} | SubPos]};
         {X, DP1} -> {Dist, {0, 1}, [{X, 0} | SubPos]}
     end.
-
 neighbours(Map, CostsMaps) ->
     fun({Pos, SubPos}) ->
         Room = maps:get(Pos, Map, []),
