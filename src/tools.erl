@@ -492,7 +492,7 @@ add_max(Grid) ->
     Grid#{max => max_grid(Grid)}.
 
 -doc """
- Reads a file into a grid of characters.
+Reads a file into a grid of characters.
 """.
 -doc #{equiv => read_grid(String, none)}.
 -spec read_grid(File :: string()) -> grid().
@@ -500,9 +500,9 @@ read_grid(File) ->
     parse_grid(read_string(File), {0, 0}, #{}, none).
 
 -doc """
- Reads a file into a grid, applying a transformation to its non newline characters depending on the transform.
+Reads a file into a grid, applying a transformation to its non newline characters depending on the transform.
 
- See `parse_grid/2` for a description of the transforms.
+See [`parse_grid/2`] for a description of the transforms.
 """.
 -spec read_grid
     (File :: string(), 'none') -> grid();
@@ -512,7 +512,7 @@ read_grid(File, Transform) ->
     parse_grid(read_string(File), {0, 0}, #{}, Transform).
 
 -doc """
- Parses a string into a grid of characters.
+Parses a string into a grid of characters.
 """.
 -doc #{equiv => parse_grid(String, none)}.
 -spec parse_grid(String :: string()) -> grid().
@@ -520,7 +520,7 @@ parse_grid(String) ->
     parse_grid(String, {0, 0}, #{}, none).
 
 -doc """
- Parses a string into a grid, applying a transformation to its non newline characters depending on the transform.
+Parses a string into a grid, applying a transformation to its non newline characters depending on the transform.
 
 - `none`: Keep the characters as is.
 - `{From, To}`: Replaces each character in `From`, with the element at the same position in `To`.
@@ -556,7 +556,7 @@ parse_grid([Char | Rest], {X, Y} = Pos, Grid, Transform) ->
     parse_grid(Rest, {X + 1, Y}, NewGrid, Transform).
 
 -doc """
- Transforms double nested list into a grid with the same elements.
+Transforms double nested list into a grid with the same elements.
 """.
 -spec lists_to_grid(NestledList :: [[A]]) -> grid(A).
 lists_to_grid(NestledList) ->
@@ -570,7 +570,7 @@ lists_to_grid(_, [], Grid) ->
     Grid.
 
 -doc """
- Transforms a grid to a double nested list of its elements.
+Transforms a grid to a double nested list of its elements.
 """.
 -spec grid_to_lists(Grid :: grid(A) | max_grid(A)) -> [[A]].
 grid_to_lists(#{max := {Xmax, Ymax}} = Grid) ->
@@ -580,7 +580,7 @@ grid_to_lists(Grid) ->
     grid_to_lists(grid_from_2d(Grid)).
 
 -doc """
- Transforms a grid to a double nested list of its elements, inserting `Default` for positions missing an element.
+Transforms a grid to a double nested list of its elements, inserting `Default` for positions missing an element.
 """.
 -spec grid_to_lists(Grid :: grid(A) | max_grid(A), Default :: B) -> [[A | B]].
 grid_to_lists(#{max := {Xmax, Ymax}} = Grid, Default) ->
@@ -590,7 +590,7 @@ grid_to_lists(Map, Default) ->
     grid_to_lists(grid_from_2d(Map), Default).
 
 -doc """
- Rotates a grid 90 degrees counter clockwise.
+Rotates a grid 90 degrees counter clockwise.
 """.
 -doc #{equiv => rotate_grid(Grid, ccw)}.
 -spec rotate_grid
@@ -600,9 +600,8 @@ rotate_grid(Grid) ->
     rotate_grid(Grid, ccw).
 
 -doc """
- Rotates a grid 90 degrees, the parameter `Dir` determents the direction: `cw` for clockwise, `ccw` for counter clockwise.
+Rotates a grid 90 degrees, the parameter `Dir` determents the direction: `cw` for clockwise, `ccw` for counter clockwise.
 """.
--doc #{group => "Grid"}.
 -spec rotate_grid
     (Grid :: grid(A), Dir :: ccw | cw) -> grid(A);
     (Grid :: max_grid(A), Dir :: ccw | cw) -> max_grid(A).
@@ -616,7 +615,7 @@ rotate_grid(Grid, Dir) ->
     drop_max(rotate_grid(add_max(Grid), Dir)).
 
 -doc """
- Flips a grid around a line parallel with the X axis
+Flips a grid around a line parallel with the X axis
 """.
 -doc #{equiv => flip_grid(Grid, x)}.
 -spec flip_grid
@@ -626,7 +625,7 @@ flip_grid(Grid) ->
     flip_grid(Grid, x).
 
 -doc """
- Flips a grid around a line parallel with the axis specified by `Axis`.
+Flips a grid around a line parallel with the axis specified by `Axis`.
 """.
 -spec flip_grid
     (Grid :: grid(A), Axis :: x | y) -> grid(A);
@@ -641,7 +640,7 @@ flip_grid(Grid, Axis) ->
     drop_max(flip_grid(add_max(Grid), Axis)).
 
 -doc """
- Prints a grids string representation to `standard_io`, with missing positions represented by a space.
+Prints a grids string representation to `standard_io`, with missing positions represented by a space.
 """.
 -spec print_grid(Grid :: grid(A) | max_grid(A)) -> ok when A :: char().
 print_grid(Grid) ->
@@ -661,7 +660,7 @@ grid_to_string(Map) ->
     grid_to_string(grid_from_2d(Map)).
 
 -doc """
- Selects the subsection bounded by `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}`.
+Selects the subsection bounded by `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}`.
 """.
 -spec sub_grid(Grid :: grid(A) | max_grid(A), Min :: pos2d(), Max :: pos2d()) -> max_grid(A).
 sub_grid(Grid, {Xmin, Ymin}, {Xmax, Ymax}) ->
@@ -688,7 +687,7 @@ max_grid(Grid) ->
     {Xmax, Ymax}.
 
 -doc """
- Finds `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}` ignoring any hint from a max element.
+Finds `Min = {Xmin, Ymin}` and `Max = {Xmax, Ymax}` ignoring any hint from a max element.
 """.
 -spec min_max_grid(Grid :: grid(A) | max_grid(A)) -> {Min :: pos2d(), Max :: pos2d()} when
     A :: any().
@@ -697,7 +696,7 @@ min_max_grid(Grid) ->
     {{lists:min(XList), lists:max(XList)}, {lists:min(YList), lists:max(YList)}}.
 
 -doc """
- Translates the grid by adding `{Dx, Dy}` to all positions.
+Translates the grid by adding `{Dx, Dy}` to all positions.
 """.
 -spec translate_grid
     (Grid :: grid(A), {Dx :: integer(), Dy :: integer()}) -> grid(A);
@@ -1016,7 +1015,7 @@ parallel_map(Fun, List) ->
     Parent = self(),
     Job = fun(X) ->
         Ref = make_ref(),
-        spawn(fun() -> Parent ! {Ref, Fun(X)} end),
+        spawn_link(fun() -> Parent ! {Ref, Fun(X)} end),
         Ref
     end,
     Refs = [Job(X) || X <- List],

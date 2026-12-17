@@ -23,14 +23,16 @@ run(StarOrStars, FileOrData) ->
     aoc_solution:run(?MODULE, StarOrStars, FileOrData).
 
 star1(Rooms) ->
-    [{_, _, Mun} | _] = Rooms,
-    {Dim, Dim} = lists:max(maps:keys(Mun)),
-    Exp = tools:repeat(9, fun(Costs) -> expand_all(Rooms, Costs, Dim) end, mundane_all(Rooms, Dim)),
-
+    {Recursive, MunT} = maps:get("T", Rooms),
+    {Dim, Dim} = lists:max(maps:keys(MunT)),
+    Costs = tools:repeat(
+        8, fun(Costs) -> expand_all(Rooms, Costs, Dim) end, mundane_all(Rooms, Dim)
+    ),
+    Paths = expand(Recursive, Costs, Dim),
     lists:min([
         Dist - 1
-     || [{0, _} | _] := Paths <- maps:get($T, Exp),
-        {{X, _}, _} := {Dist, _, _} <- Paths,
+     || [{0, _} | _] := Path <- Paths,
+        {{X, _}, _} := {Dist, _, _} <- Path,
         X == Dim + 1
     ]).
 
@@ -38,16 +40,16 @@ star2(_) ->
     {done, "Delivered Supplies!"}.
 
 read(File) ->
-    [parse_room(R) || R <- tools:group(3, tools:read_blocks(File))].
+    maps:from_list([parse_room(R) || R <- tools:group(3, tools:read_blocks(File))]).
 
 parse_room({"\n" ++ Room, Grid1, Grid2}) ->
     parse_room({Room, Grid1, Grid2});
 parse_room({"Room " ++ Room, Grid1, Grid2}) ->
     [$", C, $", $:] = Room,
-    {C, tools:parse_grid(Grid1), tools:parse_grid(Grid2)}.
+    {[C], {tools:parse_grid(Grid1, fun(Char) -> [Char] end), tools:parse_grid(Grid2)}}.
 
 mundane_all(Rooms, Dim) ->
-    #{R => mundane(Mundane, Dim) || {R, _, Mundane} <- Rooms}.
+    #{R => mundane(Mundane, Dim) || R := {_, Mundane} <- Rooms}.
 
 mundane(Mundane, Dim) ->
     Mid = Dim div 2,
@@ -76,7 +78,7 @@ bfs(From, Mundane, Dim) ->
     }.
 
 expand_all(Rooms, Costs, Dim) ->
-    #{R => expand(Recursive, Costs, Dim) || {R, Recursive, _} <- Rooms}.
+    #{R => expand(Recursive, Costs, Dim) || R := {Recursive, _} <- Rooms}.
 
 expand(Recursive, Costs, Dim) ->
     Edges = build_edges(Dim, Recursive, Costs),
